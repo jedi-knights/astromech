@@ -84,3 +84,34 @@ func TestLocationFor(t *testing.T) {
 		t.Errorf("explicit = %s, want America/New_York", loc)
 	}
 }
+
+func TestListenAddr(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name, yamlAddr, flagAddr, want string
+	}{
+		{"yaml only", "http_addr: \":9464\"\n", "", ":9464"},
+		{"flag overrides yaml", "http_addr: \":9464\"\n", ":8080", ":8080"},
+		{"flag only", "", ":8080", ":8080"},
+		{"neither disables listener", "", "", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			// Arrange
+			c, err := Parse([]byte("service: s\n" + tc.yamlAddr + "jobs:\n  - {name: a, schedule: '@hourly', command: ['x']}\n"))
+			if err != nil {
+				t.Fatalf("Parse err = %v", err)
+			}
+
+			// Act
+			got := c.ListenAddr(tc.flagAddr)
+
+			// Assert
+			if got != tc.want {
+				t.Errorf("ListenAddr(%q) = %q, want %q", tc.flagAddr, got, tc.want)
+			}
+		})
+	}
+}

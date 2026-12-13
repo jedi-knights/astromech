@@ -128,7 +128,7 @@ More in [`examples/crontab.yaml`](examples/crontab.yaml) and the
 | Flag         | Default    | Meaning                                              |
 | ------------ | ---------- | ---------------------------------------------------- |
 | `-config`    | (required) | Path to the YAML crontab                             |
-| `-http-addr` | disabled   | Listen address for `/healthz` and `/metrics`         |
+| `-http-addr` | `http_addr` | Listen address for `/healthz` and `/metrics`; overrides the config's `http_addr`. Neither set = no listener |
 
 Every YAML field is documented in [Configuration](docs/configuration.md).
 

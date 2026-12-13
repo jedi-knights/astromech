@@ -7,7 +7,8 @@ OpenTelemetry-first.
 
 ## Endpoints
 
-Served only when the daemon is started with `-http-addr`:
+Served only when a listen address is set — `http_addr` in the config
+file, or the `-http-addr` flag (which wins if both are set):
 
 | Path       | Purpose                                                              |
 | ---------- | -------------------------------------------------------------------- |

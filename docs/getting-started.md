@@ -39,7 +39,8 @@ an error naming the job.
 
 - `-config` is required.
 - `-http-addr` is optional. With it, `/healthz` and `/metrics` are
-  served on that address; without it there is no HTTP listener.
+  served on that address. It overrides `http_addr` in the config file;
+  with neither set there is no HTTP listener.
 
 From a checkout, `task run:example` runs the daemon against
 [`examples/crontab.yaml`](../examples/crontab.yaml).
