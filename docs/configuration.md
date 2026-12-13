@@ -14,7 +14,7 @@ overlapping runs are handled. For the `schedule` syntax itself, see
 | `jobs`      | yes      | —       | List of jobs; must not be empty.                        |
 | `timezone`  | no       | `UTC`   | IANA zone used by any job without its own `timezone`.   |
 | `stop_wait` | no       | `30s`   | How long shutdown waits for in-flight jobs.             |
-| `http_addr` | no       | —       | Parsed but **not yet used** — pass `-http-addr` instead. |
+| `http_addr` | no       | —       | Listen address for `/healthz` and `/metrics`. `-http-addr` overrides it. Unset = no listener. |
 
 ## Job fields
 

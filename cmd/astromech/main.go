@@ -3,8 +3,9 @@
 // Flags:
 //
 //	-config PATH   path to crontab YAML (required)
-//	-http-addr     optional listen address for /healthz and /metrics
-//	               (default "" — disabled; set e.g. ":9464" on Fly)
+//	-http-addr     optional listen address for /healthz and /metrics;
+//	               overrides the config's http_addr (default "" — use
+//	               http_addr, or disabled if that is unset too)
 //
 // Shutdown waits up to the config's stop_wait (default 30s) for
 // in-flight jobs to finish. SIGINT and SIGTERM both trigger graceful
@@ -46,7 +47,7 @@ func main() {
 
 func run() error {
 	cfgPath := flag.String("config", "", "path to crontab YAML (required)")
-	httpAddr := flag.String("http-addr", "", "listen address for /healthz and /metrics (e.g. :9464)")
+	httpAddr := flag.String("http-addr", "", "listen address for /healthz and /metrics (e.g. :9464); overrides http_addr")
 	flag.Parse()
 
 	if *cfgPath == "" {
@@ -92,8 +93,8 @@ func run() error {
 	sched.Start()
 	log.Info("astromech started", "jobs", len(sched.Entries()), "service", cfg.Service)
 
-	if *httpAddr != "" {
-		go serveOps(ctx, *httpAddr, obs.PromHandler, log)
+	if addr := cfg.ListenAddr(*httpAddr); addr != "" {
+		go serveOps(ctx, addr, obs.PromHandler, log)
 	}
 
 	<-ctx.Done()

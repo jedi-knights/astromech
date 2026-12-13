@@ -121,6 +121,17 @@ func (c *Config) Validate() error {
 	return nil
 }
 
+// ListenAddr returns the address for the /healthz and /metrics
+// listener. A non-empty override (the -http-addr flag) wins over the
+// file's http_addr so an operator can rebind without editing the
+// file. Empty means no listener.
+func (c *Config) ListenAddr(override string) string {
+	if override != "" {
+		return override
+	}
+	return c.HTTPAddr
+}
+
 // LocationFor returns the time.Location for a job, falling back to
 // the file-level timezone then UTC. Validate must have already run.
 func (c *Config) LocationFor(j JobConfig) *time.Location {
