@@ -1,0 +1,50 @@
+# astromech crontab — YAML form of a classic /etc/crontab.
+#
+# `service` names the daemon in OTEL (service.name) and logs.
+# `timezone` is the file-level fallback for every job's schedule.
+# Each job overrides it via its own `timezone` when needed.
+#
+# Each job's `schedule` accepts cron(5) format: five whitespace-
+# separated fields (minute, hour, day-of-month, month, day-of-week)
+# plus the Vixie keyword aliases (@hourly, @daily, @weekly, @monthly,
+# @yearly, @midnight). Named months (JAN) and days (MON) are
+# accepted case-insensitively.
+#
+# `command` is an argv list — NEVER a shell string. astromech never
+# invokes a shell on your behalf (OWASP A05). If you need pipes or
+# globs, invoke the shell explicitly: ["sh", "-c", "a | b"].
+#
+# `policy` chooses how overlapping fires behave:
+#   skip   — drop a fire if the previous invocation is still running (default)
+#   delay  — queue it; run after the previous one finishes
+#   allow  — start concurrently
+
+service: astromech-example
+timezone: UTC
+http_addr: ":9464"       # /healthz and /metrics
+stop_wait: 30s           # grace period for in-flight jobs on SIGTERM
+
+jobs:
+  - name: echo-every-minute
+    schedule: "* * * * *"
+    command: ["echo", "hello from astromech"]
+    timeout: 5s
+
+  - name: fly-start-games-ingest
+    schedule: "*/15 16-23 * * 4,5,0"   # every 15 min, Thu-Sun afternoons
+    timezone: America/New_York
+    command: ["flyctl", "machine", "start", "<machine-id>"]
+    timeout: 1m
+    policy: skip
+
+  - name: hourly-roster-refresh
+    schedule: "@hourly"
+    command: ["/usr/local/bin/refresh", "--sport", "wsoc"]
+    timeout: 5m
+    env:
+      REFRESH_LOG_LEVEL: info
+
+  - name: disabled-example
+    schedule: "@daily"
+    command: ["true"]
+    enabled: false

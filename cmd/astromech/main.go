@@ -1,0 +1,182 @@
+// astromech is a Linux-cron-compatible job scheduler driven by YAML.
+//
+// Flags:
+//
+//	-config PATH   path to crontab YAML (required)
+//	-http-addr     optional listen address for /healthz and /metrics
+//	               (default "" — disabled; set e.g. ":9464" on Fly)
+//
+// Shutdown waits up to the config's stop_wait (default 30s) for
+// in-flight jobs to finish. SIGINT and SIGTERM both trigger graceful
+// shutdown; a second signal forces exit via os.Exit.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/jedi-knights/astromech/internal/config"
+	"github.com/jedi-knights/astromech/internal/executor"
+	"github.com/jedi-knights/astromech/internal/observability"
+	"github.com/jedi-knights/astromech/pkg/cron"
+	"github.com/jedi-knights/go-platform/httpserver"
+	gpotel "github.com/jedi-knights/go-platform/otel"
+	"go.opentelemetry.io/otel"
+)
+
+const (
+	defaultStopWait   = 30 * time.Second
+	defaultReadyAfter = 100 * time.Millisecond
+)
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintf(os.Stderr, "astromech: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfgPath := flag.String("config", "", "path to crontab YAML (required)")
+	httpAddr := flag.String("http-addr", "", "listen address for /healthz and /metrics (e.g. :9464)")
+	flag.Parse()
+
+	if *cfgPath == "" {
+		return errors.New("-config is required")
+	}
+
+	cfg, err := config.Load(*cfgPath)
+	if err != nil {
+		return err
+	}
+
+	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	slog.SetDefault(log)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	obs, err := gpotel.New(ctx, gpotel.Config{ServiceName: cfg.Service})
+	if err != nil {
+		return fmt.Errorf("init observability: %w", err)
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = obs.Shutdown(shutdownCtx)
+	}()
+
+	hook, err := observability.New(otel.GetTracerProvider(), otel.GetMeterProvider())
+	if err != nil {
+		return fmt.Errorf("init cron hook: %w", err)
+	}
+
+	sched := cron.New(
+		cron.WithLogger(log),
+		cron.WithHook(hook),
+		cron.WithChain(cron.NewChain(cron.Recover(log))),
+	)
+
+	if err := registerJobs(sched, cfg, log); err != nil {
+		return fmt.Errorf("register jobs: %w", err)
+	}
+
+	sched.Start()
+	log.Info("astromech started", "jobs", len(sched.Entries()), "service", cfg.Service)
+
+	if *httpAddr != "" {
+		go serveOps(ctx, *httpAddr, obs.PromHandler, log)
+	}
+
+	<-ctx.Done()
+
+	stopWait := cfg.StopWait
+	if stopWait == 0 {
+		stopWait = defaultStopWait
+	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), stopWait)
+	defer cancel()
+	if err := sched.Stop(shutdownCtx); err != nil {
+		log.Warn("scheduler shutdown did not drain cleanly", "err", err)
+	}
+	log.Info("astromech stopped")
+	return nil
+}
+
+func registerJobs(sched *cron.Scheduler, cfg *config.Config, log *slog.Logger) error {
+	registered := 0
+	for _, j := range cfg.Jobs {
+		if !j.IsEnabled() {
+			log.Info("astromech: skipping disabled job", "name", j.Name)
+			continue
+		}
+		base := cron.Job(executorJob{
+			Name:  j.Name,
+			Shell: executor.Shell{Name: j.Name, Argv: j.Command, Env: j.Env, Timeout: j.Timeout},
+		})
+		wrapped := policyWrap(j.Policy, base, log)
+		spec := j.Schedule
+		sch, err := cron.Parse(spec)
+		if err != nil {
+			return fmt.Errorf("job %q: %w", j.Name, err)
+		}
+		sch.Location = cfg.LocationFor(j)
+		if _, err := sched.AddSchedule(j.Name, sch, wrapped); err != nil {
+			return fmt.Errorf("job %q: %w", j.Name, err)
+		}
+		registered++
+	}
+	if registered == 0 {
+		return errors.New("no enabled jobs")
+	}
+	return nil
+}
+
+// policyWrap maps the YAML `policy` field to the matching cron
+// JobWrapper. The default (empty / "skip") protects the common case —
+// idempotent scheduled pollers where overlapping fires are a latent
+// bug.
+func policyWrap(policy string, j cron.Job, log *slog.Logger) cron.Job {
+	switch policy {
+	case "", "skip":
+		return cron.SkipIfStillRunning(log)(j)
+	case "delay":
+		return cron.DelayIfStillRunning(log)(j)
+	case "allow":
+		return j
+	default:
+		return cron.SkipIfStillRunning(log)(j)
+	}
+}
+
+// executorJob adapts an executor.Shell into cron.Job, keeping
+// pkg/cron free of the executor import.
+type executorJob struct {
+	Name  string
+	Shell executor.Shell
+}
+
+func (e executorJob) Run(ctx context.Context) error {
+	_, err := e.Shell.Exec(ctx)
+	return err
+}
+
+func serveOps(ctx context.Context, addr string, promHandler http.Handler, log *slog.Logger) {
+	mux := http.NewServeMux()
+	mux.Handle("GET /healthz", httpserver.HealthHandler())
+	mux.Handle("GET /metrics", promHandler)
+
+	srv := httpserver.New(addr, mux)
+	log.Info("astromech ops server starting", "addr", addr)
+	if err := srv.Run(ctx); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Error("ops server exited with error", "err", err)
+	}
+}
