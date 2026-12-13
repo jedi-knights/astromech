@@ -1,0 +1,35 @@
+# go-semantic-release configuration for astromech.
+#
+# On each push to main (.github/workflows/release.yml):
+#   1. Analyze conventional commits → determine next semantic version
+#   2. Write CHANGELOG.md and VERSION
+#   3. Push git tag (e.g. v0.2.0)
+#   4. Commit updated files back to main with [skip ci]
+
+release_mode: repo
+tag_format: "v{{.Version}}"
+
+branches:
+  - name: main
+    is_default: true
+
+prepare:
+  changelog_file: CHANGELOG.md
+  version_file: VERSION
+
+# Commit the prepared files back to main. [skip ci] (plus paths-ignore in
+# release.yml) keeps this commit from triggering another release run.
+git:
+  assets:
+    - CHANGELOG.md
+    - VERSION
+  message: "chore(release): {{.Version}} [skip ci]\n\n{{.Notes}}"
+
+github:
+  create_release: true
+  owner: jedi-knights
+  repo: astromech
+
+git_author:
+  name: semantic-release-bot
+  email: semantic-release-bot@users.noreply.github.com

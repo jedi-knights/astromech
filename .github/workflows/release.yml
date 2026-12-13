@@ -1,0 +1,51 @@
+name: Release
+
+# Runs on every push to main (i.e. each merged PR). CI already ran on the
+# pull request, so this workflow does not repeat lint or tests.
+#
+# go-semantic-release analyzes conventional commits since the last tag to
+# decide whether a release is warranted; if so it computes the next
+# semantic version, writes CHANGELOG.md and VERSION, creates the v* tag,
+# and pushes back to main. That commit carries [skip ci], so GitHub does
+# not trigger this workflow again for it.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "CHANGELOG.md"
+      - "VERSION"
+
+# Ensure only one release runs at a time. cancel-in-progress: false queues
+# the second run rather than dropping it; once the first completes and the
+# tag exists, semantic-release finds no new commits and exits as a no-op.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Semantic Release
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # Full history is required for commit analysis across all tags.
+          fetch-depth: 0
+          # Use PAT so go-semantic-release can push the VERSION/CHANGELOG
+          # commit and the tag back to main.
+          token: ${{ secrets.GH_TOKEN }}
+
+      - name: Configure git identity
+        run: |
+          git config --global user.name "semantic-release-bot"
+          git config --global user.email "semantic-release-bot@users.noreply.github.com"
+
+      - uses: jedi-knights/go-semantic-release@v0
+        with:
+          github_token: ${{ secrets.GH_TOKEN }}
