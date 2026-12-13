@@ -61,24 +61,8 @@ plus metrics for every run.
 ## Requirements
 
 - Go 1.26+
-- Read access to the private
-  [`jedi-knights/astromech`](https://github.com/jedi-knights/astromech)
-  repository, with git credentials Go can use (for example
-  `gh auth setup-git`)
 
 ## Installation
-
-astromech is a private module, so Go must fetch it directly from
-GitHub instead of the public module proxy. Without this, `go get` and
-`go install` fail with `could not read Username for 'https://github.com'`.
-
-```bash
-export GOPRIVATE=github.com/jedi-knights/astromech
-```
-
-To make it permanent, run
-`go env -w GOPRIVATE=github.com/jedi-knights/astromech` instead.
-Then:
 
 ```bash
 # Library
