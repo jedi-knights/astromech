@@ -37,6 +37,12 @@ func TestNext_Basic(t *testing.T) {
 		{"0 9 * * 1", "2026-01-01T00:00:00Z", "2026-01-05T09:00:00Z"}, // Monday
 		{"@hourly", "2026-01-01T12:30:00Z", "2026-01-01T13:00:00Z"},
 		{"@daily", "2026-01-01T12:00:00Z", "2026-01-02T00:00:00Z"},
+		// Within a second of a minute boundary — the boundary itself is
+		// the next fire, not the minute after it.
+		{"* * * * *", "2026-01-01T23:59:59Z", "2026-01-02T00:00:00Z"},
+		{"* * * * *", "2026-01-01T23:59:59.5Z", "2026-01-02T00:00:00Z"},
+		{"@daily", "2026-01-01T23:59:59Z", "2026-01-02T00:00:00Z"},
+		{"* * * * *", "2026-01-01T00:00:00.5Z", "2026-01-01T00:01:00Z"},
 	}
 	for _, tc := range cases {
 		s := mustParse(t, tc.spec)
