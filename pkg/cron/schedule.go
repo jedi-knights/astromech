@@ -46,21 +46,26 @@ func (s *SpecSchedule) Next(t time.Time) time.Time {
 		loc = time.UTC
 	}
 
-	// Round up to the next whole second — a cron entry never fires at
-	// a sub-second offset.
-	t = t.In(loc).Add(1*time.Second - time.Duration(t.Nanosecond())*time.Nanosecond)
+	from := t.In(loc)
+
+	// Start at the first candidate strictly after from: the next whole
+	// minute for the five-field (minute-grained) form, else the next
+	// whole second. Derive it from from directly — rounding to the
+	// second first and then to the minute skips a boundary when from
+	// is within a second of it (23:59:59 would yield 00:01).
+	if s.Second == 0 {
+		t = from.Truncate(time.Minute).Add(time.Minute)
+	} else {
+		t = from.Truncate(time.Second).Add(time.Second)
+	}
+	if !t.After(from) {
+		panic("cron: Next start candidate must be strictly after input")
+	}
 
 	// Cap at five years to guarantee termination on impossible
 	// schedules (e.g. "0 0 31 2 *"). Chosen generous enough that any
 	// real schedule finds its next fire well under the limit.
 	deadline := t.AddDate(5, 0, 0)
-
-	// If the schedule defines no Second field, align on the next
-	// minute (drop stray seconds first). This matches cron(5) — the
-	// five-field form is minute-grained.
-	if s.Second == 0 {
-		t = t.Truncate(time.Minute).Add(time.Minute)
-	}
 
 	for {
 		if t.After(deadline) {
