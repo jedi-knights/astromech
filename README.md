@@ -1,43 +1,43 @@
 # astromech
 
+A Linux-cron-compatible job scheduler for Go — usable as a library or as a YAML-driven daemon.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 > The astromech droid of your deployment — runs the maintenance
 > while you fly the ship.
 
-A Linux-cron-compatible job scheduler for Go — library + daemon.
-Keeps cron(5) semantics (including the Vixie DoM/DoW quirk) and
-replaces `/etc/crontab` with a YAML form that carries timeouts,
-timezones, an overlap policy, and first-class OpenTelemetry.
+## Table of contents
 
-<p align="center">
-  <a href="#install">Install</a> · <a href="#daemon-quick-start">Daemon</a> · <a href="#library">Library</a> · <a href="#observability">Observability</a> · <a href="#crontab-format">Format</a> · <a href="#why-not-x">Why</a>
-</p>
+- [Overview](#overview)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Examples](#examples)
+- [Configuration](#configuration)
+- [Documentation](#documentation)
+- [Development](#development)
+- [Contributing](#contributing)
+- [License](#license)
 
----
+## Overview
 
-## Install
+If you have ever written a line in `/etc/crontab`, you already know
+astromech's schedule syntax: `*/15 * * * *` means the same thing here.
 
-```sh
-# Binary
-go install github.com/jedi-knights/astromech/cmd/astromech@latest
+The gap is where that crontab runs. A container image on Fly or
+Kubernetes has no cron daemon, systemd timers aren't part of the
+runtime, and CI-hosted cron drifts by minutes. Rolling your own means
+parsing cron(5) correctly (including the Vixie day-of-month /
+day-of-week quirk), handling timezones, killing jobs that hang,
+deciding what happens when a run overlaps the next one, draining
+cleanly on `SIGTERM`, and wiring metrics and traces.
 
-# Library
-go get github.com/jedi-knights/astromech
-```
-
-Go 1.26+.
-
-## Daemon quick start
-
-```sh
-astromech -config /etc/astromech.yaml -http-addr :9464
-```
-
-Minimal config — see [`examples/crontab.yaml`](examples/crontab.yaml)
-for a full one:
+astromech does all of that from one YAML file:
 
 ```yaml
-service: astromech-example
-timezone: UTC
+service: nightly-maintenance
 jobs:
   - name: hourly-roster
     schedule: "@hourly"
@@ -45,88 +45,122 @@ jobs:
     timeout: 5m
 ```
 
-`-http-addr` exposes `/healthz` and `/metrics` on the given address.
-Omit it to run with no HTTP surface (fine for a worker-only
-deployment).
+That file buys you a per-run timeout, overlap protection (`skip` by
+default), a graceful 30s drain on shutdown, and an OpenTelemetry span
+plus metrics for every run.
 
-Shutdown: `SIGTERM` triggers graceful drain — the scheduler stops
-accepting new fires and waits up to `stop_wait` (default 30s) for
-in-flight jobs to finish.
+## Features
 
-## Library
+- cron(5) schedules, including named months/days and `@hourly`-style aliases
+- Vixie DoM/DoW semantics — `30 4 1,15 * 5` fires on the 1st, the 15th, *and* Fridays
+- Per-job timeout, timezone, environment, and overlap policy
+- `command` is an argv list — no shell is ever invoked for you
+- OpenTelemetry traces and metrics, plus `/healthz` and Prometheus `/metrics`
+- Library package `pkg/cron` with a one-method `Schedule` seam
 
-The scheduler is usable without the daemon — the YAML and the
-executor live in `internal/`, deliberately, so a Go consumer uses
-`pkg/cron` directly:
+## Requirements
 
-```go
-sched := cron.New(
-    cron.WithLogger(slog.Default()),
-    cron.WithChain(cron.NewChain(cron.Recover(slog.Default()))),
-)
-_, err := sched.Add("tick", "*/5 * * * *", cron.JobFunc(func(ctx context.Context) error {
-    // do work; honour ctx.Done()
-    return nil
-}))
-if err != nil { ... }
-sched.Start()
-defer sched.Stop(context.Background())
+- Go 1.26+
+- The daemon (`cmd/astromech`) depends on unreleased packages in
+  [`go-platform`](https://github.com/jedi-knights/go-platform) via a
+  local `replace` directive. Until that ships, build the daemon from a
+  checkout with `go-platform` cloned alongside it. The `pkg/cron`
+  library has no such dependency.
+
+## Installation
+
+```bash
+# Library
+go get github.com/jedi-knights/astromech
+
+# Daemon (from a checkout, see Requirements)
+task build   # produces ./bin/astromech
 ```
 
-Key types:
+## Usage
 
-- `cron.Schedule` — `Next(time.Time) time.Time`. The whole seam for
-  a non-cron schedule.
-- `cron.Job` / `cron.JobFunc` — unit of work. Honour `ctx`.
-- `cron.Hook` — observability seam; see
-  [`internal/observability`](internal/observability/hook.go) for
-  the OTEL wiring and provide your own if you run on a different
-  stack.
+```bash
+astromech -config /etc/astromech.yaml -http-addr :9464
+```
 
-## Observability
+Logs are JSON on stdout. `SIGINT` or `SIGTERM` stops new runs and
+waits up to `stop_wait` (default `30s`) for in-flight jobs.
 
-OTEL-first. With `-http-addr` set, astromech exposes:
+Full walkthrough: [Getting started](docs/getting-started.md).
 
-- `/healthz` — liveness. 200 while the process is up.
-- `/metrics` — Prometheus endpoint carrying both OTEL metrics and
-  the Go runtime collectors from `go-platform/otel`.
+## Examples
 
-Metrics (all tagged with `job`):
+**Run in a business timezone.** Schedules are evaluated in the job's
+`timezone`, falling back to the file's, then UTC.
 
-| Metric                    | Type      | Meaning                                  |
-| ------------------------- | --------- | ---------------------------------------- |
-| `astromech.jobs.started`     | counter   | Fires started.                           |
-| `astromech.jobs.completed`   | counter   | Fires that returned without error.       |
-| `astromech.jobs.failed`      | counter   | Fires that returned an error.            |
-| `astromech.jobs.duration_ms` | histogram | Per-fire wall-clock duration.            |
+```yaml
+  - name: games-ingest
+    schedule: "*/15 16-23 * * 4,5,0"   # every 15 min, Thu–Sun afternoons
+    timezone: America/New_York
+    command: ["flyctl", "machine", "start", "<machine-id>"]
+    timeout: 1m
+```
 
-Every fire is a span named `astromech.job.run` with attributes for the
-job name and entry ID. Errors are recorded on the span.
+**Strictly sequential work.** `policy: delay` queues an overlapping
+fire instead of dropping it — right for a migration applier.
 
-Traces/logs export via the standard OTEL env vars — see
-`go-platform/otel` docs.
+```yaml
+  - name: apply-migrations
+    schedule: "*/5 * * * *"
+    command: ["/usr/local/bin/migrate", "up"]
+    policy: delay
+```
 
-## Crontab format
+**Embed in your own Go service** — no YAML, no daemon:
 
-Schedule compatibility, per-job fields, and overlap policies are
-documented in [`docs/CRONTAB.md`](docs/CRONTAB.md). The short
-version:
+```go
+sched := cron.New(cron.WithLogger(slog.Default()))
+_, err := sched.Add("tick", "*/5 * * * *", cron.JobFunc(func(ctx context.Context) error {
+    return nil // honour ctx.Done()
+}))
+```
 
-- Schedule = cron(5) + Vixie keyword aliases.
-- `command` is argv, never a shell string.
-- `policy: skip|delay|allow` controls overlapping fires. Default
-  `skip`.
-- `@reboot` is intentionally not supported.
+More in [`examples/crontab.yaml`](examples/crontab.yaml) and the
+[library guide](docs/library.md).
 
-## Why not X
+## Configuration
 
-- **robfig/cron** — great library, good architectural inspiration
-  (bit-set fields, single central timer, Chain middleware). astromech
-  takes those and adds first-class OTEL, YAML daemon mode, per-job
-  timeout + overlap policy, and a context-carrying `Job` interface.
-- **systemd timers** — correct for OS-local daemons; astromech is
-  correct for processes you deploy by image (Fly, container, k8s)
-  where systemd is not part of the runtime.
-- **GitHub Actions cron** — fine when minute-level drift and
-  per-run runner cost are acceptable. astromech runs in-process at
-  zero per-tick overhead and is predictable to the second.
+| Flag         | Default    | Meaning                                              |
+| ------------ | ---------- | ---------------------------------------------------- |
+| `-config`    | (required) | Path to the YAML crontab                             |
+| `-http-addr` | disabled   | Listen address for `/healthz` and `/metrics`         |
+
+Every YAML field is documented in [Configuration](docs/configuration.md).
+
+## Documentation
+
+Each page covers one topic and is short enough to read in one sitting.
+
+| Page                                         | Read it when you want to…                            |
+| -------------------------------------------- | ---------------------------------------------------- |
+| [Getting started](docs/getting-started.md)   | Run the daemon for the first time                    |
+| [Configuration](docs/configuration.md)       | Look up a YAML field, default, or overlap policy     |
+| [Schedules](docs/schedules.md)               | Write or debug a schedule expression                 |
+| [Library](docs/library.md)                   | Use `pkg/cron` directly from Go                      |
+| [Observability](docs/observability.md)       | Find a metric, span, or health endpoint              |
+| [Comparison](docs/comparison.md)             | Decide between astromech, robfig/cron, systemd, GHA  |
+
+## Development
+
+```bash
+task          # lint + test
+task test     # go test -race ./...
+task test:cover
+task lint     # golangci-lint
+task run:example   # run the daemon against examples/crontab.yaml
+```
+
+## Contributing
+
+Open an issue or pull request on
+[GitHub](https://github.com/jedi-knights/astromech). Use
+Conventional Commits for commit messages.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
