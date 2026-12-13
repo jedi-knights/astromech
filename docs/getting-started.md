@@ -6,7 +6,12 @@ Run the astromech daemon against a YAML crontab in about five minutes.
 
 ## 1. Install the binary
 
+astromech is a private module, so set `GOPRIVATE` to fetch it
+directly from GitHub with your git credentials (see
+[Installation](../README.md#installation)):
+
 ```bash
+export GOPRIVATE=github.com/jedi-knights/astromech
 go install github.com/jedi-knights/astromech/cmd/astromech@latest
 ```
 
