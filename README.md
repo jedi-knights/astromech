@@ -61,11 +61,6 @@ plus metrics for every run.
 ## Requirements
 
 - Go 1.26+
-- The daemon (`cmd/astromech`) depends on unreleased packages in
-  [`go-platform`](https://github.com/jedi-knights/go-platform) via a
-  local `replace` directive. Until that ships, build the daemon from a
-  checkout with `go-platform` cloned alongside it. The `pkg/cron`
-  library has no such dependency.
 
 ## Installation
 
@@ -73,7 +68,10 @@ plus metrics for every run.
 # Library
 go get github.com/jedi-knights/astromech
 
-# Daemon (from a checkout, see Requirements)
+# Daemon
+go install github.com/jedi-knights/astromech/cmd/astromech@latest
+
+# Daemon, from a checkout
 task build   # produces ./bin/astromech
 ```
 

@@ -2,12 +2,6 @@ module github.com/jedi-knights/astromech
 
 go 1.26.0
 
-// Local development: pin go-platform to its sibling checkout so astromech
-// tracks edits there without a module publish cycle. Replace with a
-// tagged version once go-platform cuts a release that exposes the
-// surface this module depends on.
-replace github.com/jedi-knights/go-platform => ../go-platform
-
 require (
 	github.com/jedi-knights/go-platform v1.3.0
 	go.opentelemetry.io/otel v1.47.0
