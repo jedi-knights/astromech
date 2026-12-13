@@ -24,9 +24,9 @@ From a checkout, `task build` writes `./bin/astromech` instead.
 service: astromech-example   # names the daemon in logs and OTEL
 timezone: UTC
 jobs:
-  - name: hourly-roster
+  - name: hourly-report
     schedule: "@hourly"
-    command: ["/usr/local/bin/refresh", "--sport", "wsoc"]
+    command: ["/usr/local/bin/build-report", "--format", "csv"]
     timeout: 5m
 ```
 
