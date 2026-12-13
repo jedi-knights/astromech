@@ -1,0 +1,46 @@
+# Observability
+
+What astromech emits and where to find it. Telemetry is
+OpenTelemetry-first.
+
+**On this page:** [Endpoints](#endpoints) · [Metrics](#metrics) · [Traces](#traces) · [Logs](#logs) · [Custom hooks](#custom-hooks)
+
+## Endpoints
+
+Served only when the daemon is started with `-http-addr`:
+
+| Path       | Purpose                                                              |
+| ---------- | -------------------------------------------------------------------- |
+| `/healthz` | Liveness — `200` while the process is up.                            |
+| `/metrics` | Prometheus scrape: OTEL metrics plus Go runtime collectors.          |
+
+## Metrics
+
+All metrics carry a `job` attribute.
+
+| Metric                       | Type      | Meaning                            |
+| ---------------------------- | --------- | ---------------------------------- |
+| `astromech.jobs.started`     | counter   | Runs started                       |
+| `astromech.jobs.completed`   | counter   | Runs that returned without error   |
+| `astromech.jobs.failed`      | counter   | Runs that returned an error        |
+| `astromech.jobs.duration_ms` | histogram | Per-run wall-clock duration        |
+
+## Traces
+
+Every run is a span named `astromech.job.run` with `job` and
+`entry_id` attributes. Errors are recorded on the span.
+
+Export is configured with the standard `OTEL_*` environment
+variables, via `go-platform/otel`.
+
+## Logs
+
+The daemon logs JSON to stdout via `log/slog` at `info` level.
+
+## Custom hooks
+
+Library users on a different stack can implement `cron.Hook`
+(`OnStart` / `OnDone`) and pass it with `cron.WithHook`. The OTEL
+implementation in
+[`internal/observability/hook.go`](../internal/observability/hook.go)
+is the reference.
