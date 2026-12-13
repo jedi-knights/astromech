@@ -39,9 +39,9 @@ astromech does all of that from one YAML file:
 ```yaml
 service: nightly-maintenance
 jobs:
-  - name: hourly-roster
+  - name: hourly-report
     schedule: "@hourly"
-    command: ["/usr/local/bin/refresh", "--sport", "wsoc"]
+    command: ["/usr/local/bin/build-report", "--format", "csv"]
     timeout: 5m
 ```
 
@@ -108,10 +108,10 @@ Full walkthrough: [Getting started](docs/getting-started.md).
 `timezone`, falling back to the file's, then UTC.
 
 ```yaml
-  - name: games-ingest
-    schedule: "*/15 16-23 * * 4,5,0"   # every 15 min, Thu–Sun afternoons
+  - name: warm-cache
+    schedule: "*/15 8-17 * * 1-5"   # every 15 min, weekday business hours
     timezone: America/New_York
-    command: ["flyctl", "machine", "start", "<machine-id>"]
+    command: ["curl", "-fsS", "-X", "POST", "http://localhost:8080/cache/warm"]
     timeout: 1m
 ```
 

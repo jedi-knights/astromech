@@ -18,13 +18,13 @@ import (
 //
 // Example:
 //
-//	service: astromech-cutline-ingest
+//	service: astromech-maintenance
 //	timezone: America/New_York
 //	jobs:
-//	  - name: games-ingest
-//	    schedule: "*/15 16-23 * * 4,5,0"
-//	    command: ["flyctl", "machine", "start", "<id>"]
-//	    timeout: 2m
+//	  - name: warm-cache
+//	    schedule: "*/15 8-17 * * 1-5"
+//	    command: ["curl", "-fsS", "-X", "POST", "http://localhost:8080/cache/warm"]
+//	    timeout: 1m
 type Config struct {
 	Service  string        `yaml:"service"`
 	Timezone string        `yaml:"timezone,omitempty"`

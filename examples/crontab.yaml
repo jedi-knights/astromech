@@ -30,19 +30,25 @@ jobs:
     command: ["echo", "hello from astromech"]
     timeout: 5s
 
-  - name: fly-start-games-ingest
-    schedule: "*/15 16-23 * * 4,5,0"   # every 15 min, Thu-Sun afternoons
+  - name: warm-cache
+    schedule: "*/15 8-17 * * 1-5"   # every 15 min, weekday business hours
     timezone: America/New_York
-    command: ["flyctl", "machine", "start", "<machine-id>"]
+    command: ["curl", "-fsS", "-X", "POST", "http://localhost:8080/cache/warm"]
     timeout: 1m
     policy: skip
 
-  - name: hourly-roster-refresh
-    schedule: "@hourly"
-    command: ["/usr/local/bin/refresh", "--sport", "wsoc"]
-    timeout: 5m
+  - name: nightly-db-backup
+    schedule: "30 2 * * *"
+    command: ["sh", "-c", "pg_dump \"$DATABASE_URL\" | gzip > /backups/db.sql.gz"]
+    timeout: 30m
+    policy: delay
     env:
-      REFRESH_LOG_LEVEL: info
+      PGCONNECT_TIMEOUT: "10"
+
+  - name: hourly-report
+    schedule: "@hourly"
+    command: ["/usr/local/bin/build-report", "--format", "csv"]
+    timeout: 5m
 
   - name: disabled-example
     schedule: "@daily"
