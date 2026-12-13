@@ -4,14 +4,13 @@ Run the astromech daemon against a YAML crontab in about five minutes.
 
 **Next:** [Configuration](configuration.md) · **Back to:** [README](../README.md)
 
-## 1. Build the binary
-
-The daemon currently needs [`go-platform`](https://github.com/jedi-knights/go-platform)
-cloned next to this repository (see [Requirements](../README.md#requirements)).
+## 1. Install the binary
 
 ```bash
-task build        # writes ./bin/astromech
+go install github.com/jedi-knights/astromech/cmd/astromech@latest
 ```
+
+From a checkout, `task build` writes `./bin/astromech` instead.
 
 ## 2. Write a crontab
 
@@ -34,7 +33,7 @@ an error naming the job.
 ## 3. Run it
 
 ```bash
-./bin/astromech -config /etc/astromech.yaml -http-addr :9464
+astromech -config /etc/astromech.yaml -http-addr :9464
 ```
 
 - `-config` is required.
