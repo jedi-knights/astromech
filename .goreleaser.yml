@@ -62,6 +62,20 @@ brews:
     license: "MIT"
     install: |
       bin.install "astromech"
+    # The config directory works like /etc/cron.d: every *.yaml file in it
+    # is loaded, and edits are picked up without a restart.
+    post_install: |
+      (etc/"astromech").mkpath
+    # `brew services start astromech` runs the daemon at login. Spans are
+    # off because a local service has no collector, and without one each
+    # run would print ~90 lines of trace JSON into the log. The PATH lets
+    # jobs find Homebrew-installed commands such as docker and brew.
+    service: |
+      run [opt_bin/"astromech", "-config", etc/"astromech"]
+      keep_alive true
+      environment_variables PATH: std_service_path_env, OTEL_TRACES_EXPORTER: "none"
+      log_path var/"log/astromech.log"
+      error_log_path var/"log/astromech.log"
     test: |
       assert_match version.to_s, shell_output("#{bin}/astromech -version")
 
