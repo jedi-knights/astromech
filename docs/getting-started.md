@@ -7,8 +7,13 @@ Run the astromech daemon against a YAML crontab in about five minutes.
 ## 1. Install the binary
 
 ```bash
+brew install jedi-knights/tap/astromech
+# or
 go install github.com/jedi-knights/astromech/cmd/astromech@latest
 ```
+
+Prebuilt archives are also on the
+[releases page](https://github.com/jedi-knights/astromech/releases).
 
 From a checkout, `task build` writes `./bin/astromech` instead.
 

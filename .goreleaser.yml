@@ -1,0 +1,79 @@
+version: 2
+
+project_name: astromech
+
+before:
+  hooks:
+    - go mod download
+    - go mod verify
+
+builds:
+  - id: astromech
+    main: ./cmd/astromech
+    binary: astromech
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      # Mirrors neospec: no Windows arm64 build until someone needs it.
+      - goos: windows
+        goarch: arm64
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+    flags:
+      - -trimpath
+
+archives:
+  - id: astromech
+    ids: [astromech]
+    # astromech_0.2.0_linux_amd64.tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - README.md
+      - LICENSE
+      - examples/crontab.yaml
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+brews:
+  - name: astromech
+    directory: Formula
+    repository:
+      owner: jedi-knights
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    commit_author:
+      name: goreleaser-bot
+      email: goreleaser-bot@users.noreply.github.com
+    homepage: "https://github.com/jedi-knights/astromech"
+    description: "Linux-cron-compatible job scheduler for Go, usable as a library or a YAML-driven daemon."
+    license: "MIT"
+    install: |
+      bin.install "astromech"
+    test: |
+      assert_match version.to_s, shell_output("#{bin}/astromech -version")
+
+# Changelog is managed by go-semantic-release (CHANGELOG.md).
+# GoReleaser's built-in changelog is disabled to avoid duplication.
+changelog:
+  disable: true
+
+release:
+  github:
+    owner: jedi-knights
+    name: astromech
+  draft: false
+  prerelease: auto
+  name_template: "v{{.Version}}"

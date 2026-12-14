@@ -36,6 +36,15 @@ jobs:
         with:
           version: v2.11.4
 
+      # .goreleaser.yml only runs on a release tag; validate it on every PR
+      # so a broken config surfaces before a release, not after.
+      - name: goreleaser check
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: check
+
   test:
     name: Test
     runs-on: ubuntu-latest

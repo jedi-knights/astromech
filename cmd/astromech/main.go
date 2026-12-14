@@ -6,6 +6,7 @@
 //	-http-addr     optional listen address for /healthz and /metrics;
 //	               overrides the config's http_addr (default "" — use
 //	               http_addr, or disabled if that is unset too)
+//	-version       print the version and exit
 //
 // Shutdown waits up to the config's stop_wait (default 30s) for
 // in-flight jobs to finish. SIGINT and SIGTERM both trigger graceful
@@ -17,6 +18,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -38,17 +40,36 @@ const (
 	defaultReadyAfter = 100 * time.Millisecond
 )
 
+// version is the release version, stamped at build time by GoReleaser
+// via -ldflags "-X main.version=...". Local builds report "dev".
+var version = "dev"
+
 func main() {
-	if err := run(); err != nil {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "astromech: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
-	cfgPath := flag.String("config", "", "path to crontab YAML (required)")
-	httpAddr := flag.String("http-addr", "", "listen address for /healthz and /metrics (e.g. :9464); overrides http_addr")
-	flag.Parse()
+// run parses args and runs the daemon until SIGINT/SIGTERM. Logs and
+// -version output go to stdout. Taking args and stdout as parameters
+// (rather than flag.CommandLine and os.Stdout) keeps it testable.
+func run(args []string, stdout io.Writer) error {
+	fs := flag.NewFlagSet("astromech", flag.ContinueOnError)
+	cfgPath := fs.String("config", "", "path to crontab YAML (required)")
+	httpAddr := fs.String("http-addr", "", "listen address for /healthz and /metrics (e.g. :9464); overrides http_addr")
+	showVersion := fs.Bool("version", false, "print the version and exit")
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil // -h / -help: usage already printed to stderr.
+		}
+		return err
+	}
+
+	if *showVersion {
+		_, err := fmt.Fprintln(stdout, version)
+		return err
+	}
 
 	if *cfgPath == "" {
 		return errors.New("-config is required")
@@ -59,7 +80,7 @@ func run() error {
 		return err
 	}
 
-	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	log := slog.New(slog.NewJSONHandler(stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	slog.SetDefault(log)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

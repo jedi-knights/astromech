@@ -4,6 +4,7 @@ A Linux-cron-compatible job scheduler for Go — usable as a library or as a YAM
 
 [![CI](https://github.com/jedi-knights/astromech/actions/workflows/ci.yml/badge.svg)](https://github.com/jedi-knights/astromech/actions/workflows/ci.yml)
 [![Release](https://github.com/jedi-knights/astromech/actions/workflows/release.yml/badge.svg)](https://github.com/jedi-knights/astromech/actions/workflows/release.yml)
+[![GoReleaser](https://github.com/jedi-knights/astromech/actions/workflows/goreleaser.yml/badge.svg)](https://github.com/jedi-knights/astromech/actions/workflows/goreleaser.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > The astromech droid of your deployment — runs the maintenance
@@ -70,12 +71,18 @@ plus metrics for every run.
 # Library
 go get github.com/jedi-knights/astromech
 
-# Daemon
+# Daemon, Homebrew (macOS and Linux)
+brew install jedi-knights/tap/astromech
+
+# Daemon, Go toolchain
 go install github.com/jedi-knights/astromech/cmd/astromech@latest
 
 # Daemon, from a checkout
 task build   # produces ./bin/astromech
 ```
+
+Prebuilt archives for Linux, macOS, and Windows are attached to each
+[GitHub release](https://github.com/jedi-knights/astromech/releases).
 
 ## Usage
 
@@ -128,6 +135,7 @@ More in [`examples/crontab.yaml`](examples/crontab.yaml) and the
 | Flag         | Default    | Meaning                                              |
 | ------------ | ---------- | ---------------------------------------------------- |
 | `-config`    | (required) | Path to the YAML crontab                             |
+| `-version`   | —          | Print the version and exit                           |
 | `-http-addr` | `http_addr` | Listen address for `/healthz` and `/metrics`; overrides the config's `http_addr`. Neither set = no listener |
 
 Every YAML field is documented in [Configuration](docs/configuration.md).
