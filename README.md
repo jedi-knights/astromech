@@ -161,8 +161,9 @@ output:
 ```
 
 Each run also prints its trace span as indented JSON. That's the
-OpenTelemetry fallback when no collector is configured; set
-`OTEL_EXPORTER_OTLP_ENDPOINT` to send spans to one instead (see
+OpenTelemetry fallback when no collector is configured. Set
+`OTEL_TRACES_EXPORTER=none` to turn it off, or
+`OTEL_EXPORTER_OTLP_ENDPOINT` to send spans to a collector instead (see
 [Observability](docs/observability.md)).
 
 **3. Check it's healthy** from another terminal:
@@ -180,7 +181,7 @@ edit is logged and the running config is kept.
 To keep it running in the background, with logs in a file:
 
 ```bash
-nohup astromech -config ~/.config/astromech/crontab.yaml \
+OTEL_TRACES_EXPORTER=none nohup astromech -config ~/.config/astromech/crontab.yaml \
   >> ~/.config/astromech/astromech.log 2>&1 &
 pkill -INT astromech   # stop it later
 ```

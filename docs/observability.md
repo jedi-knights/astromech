@@ -32,7 +32,17 @@ Every run is a span named `astromech.job.run` with `job` and
 `entry_id` attributes. Errors are recorded on the span.
 
 Export is configured with the standard `OTEL_*` environment
-variables, via `go-platform/otel`.
+variables, via `go-platform/otel`. With no `OTEL_EXPORTER_OTLP_ENDPOINT`,
+each span is printed to stdout as indented JSON, which is handy when
+trying astromech out and noisy afterwards.
+
+To turn traces off, set `OTEL_TRACES_EXPORTER=none`:
+
+```bash
+OTEL_TRACES_EXPORTER=none astromech -config ~/.config/astromech/crontab.yaml
+```
+
+Metrics, `/metrics`, and the JSON logs are unaffected.
 
 ## Logs
 
