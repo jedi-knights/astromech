@@ -150,7 +150,7 @@ More in [`examples/crontab.yaml`](examples/crontab.yaml) and the
 
 | Flag         | Default    | Meaning                                              |
 | ------------ | ---------- | ---------------------------------------------------- |
-| `-config`    | (required) | Path to the YAML crontab                             |
+| `-config`    | (required) | YAML crontab file, or a directory of them (like `/etc/cron.d`) |
 | `-version`   | —          | Print the version and exit                           |
 | `-http-addr` | `http_addr` | Listen address for `/healthz` and `/metrics`; overrides the config's `http_addr`. Neither set = no listener |
 

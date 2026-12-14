@@ -317,3 +317,33 @@ func findLog(logs []map[string]any, msg string) map[string]any {
 	}
 	return nil
 }
+
+func TestRun_LoadsConfigDirectory(t *testing.T) {
+	// Arrange — daemon settings in one file, more jobs in another.
+	addr := freeAddr(t)
+	dir := t.TempDir()
+	files := map[string]string{
+		"00-daemon.yaml": fmt.Sprintf("service: dir-test\nhttp_addr: %q\njobs:\n  - {name: a, schedule: '@hourly', command: ['true']}\n", addr),
+		"team.yaml":      "jobs:\n  - {name: b, schedule: '@daily', command: ['true']}\n",
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+	out := &syncBuffer{}
+
+	// Act
+	done := startRun(t, []string{"-config", dir}, out)
+	status := waitForStatus(t, "http://"+addr+"/healthz")
+	interrupt(t)
+	err := waitForExit(t, done)
+
+	// Assert
+	if status != http.StatusOK || err != nil {
+		t.Fatalf("healthz = %d, run err = %v; want 200, nil", status, err)
+	}
+	if started := findLog(parseLogs(t, out.String()), "astromech started"); started == nil || started["jobs"] != float64(2) {
+		t.Errorf("started log = %v, want jobs=2 from both files", started)
+	}
+}

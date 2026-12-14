@@ -53,8 +53,16 @@ type JobConfig struct {
 // explicitly true.
 func (j JobConfig) IsEnabled() bool { return j.Enabled == nil || *j.Enabled }
 
-// Load reads and validates a astromech config from disk.
+// Load reads and validates a astromech config from disk. path is either a
+// single YAML file or a directory of them (see loadDir).
 func Load(path string) (*Config, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, fmt.Errorf("config: %w", err)
+	}
+	if info.IsDir() {
+		return loadDir(path)
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("config: read %s: %w", path, err)

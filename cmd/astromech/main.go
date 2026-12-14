@@ -2,7 +2,7 @@
 //
 // Flags:
 //
-//	-config PATH   path to crontab YAML (required)
+//	-config PATH   crontab YAML file, or a directory of them (required)
 //	-http-addr     optional listen address for /healthz and /metrics;
 //	               overrides the config's http_addr (default "" — use
 //	               http_addr, or disabled if that is unset too)
@@ -78,7 +78,7 @@ func main() {
 // (rather than flag.CommandLine and os.Stdout) keeps it testable.
 func run(args []string, stdout io.Writer) error {
 	fs := flag.NewFlagSet("astromech", flag.ContinueOnError)
-	cfgPath := fs.String("config", "", "path to crontab YAML (required)")
+	cfgPath := fs.String("config", "", "crontab YAML file, or a directory of *.yaml/*.yml files (required)")
 	httpAddr := fs.String("http-addr", "", "listen address for /healthz and /metrics (e.g. :9464); overrides http_addr")
 	showVersion := fs.Bool("version", false, "print the version and exit")
 	if err := fs.Parse(args); err != nil {

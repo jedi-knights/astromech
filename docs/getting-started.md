@@ -41,7 +41,7 @@ an error naming the job.
 astromech -config /etc/astromech.yaml -http-addr :9464
 ```
 
-- `-config` is required.
+- `-config` is required. It takes one file, or a directory of them; see [Config directory](configuration.md#config-directory).
 - `-http-addr` is optional. With it, `/healthz` and `/metrics` are
   served on that address. It overrides `http_addr` in the config file;
   with neither set there is no HTTP listener.
