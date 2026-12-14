@@ -6,8 +6,9 @@ name: Release
 # go-semantic-release analyzes conventional commits since the last tag to
 # decide whether a release is warranted; if so it computes the next
 # semantic version, writes CHANGELOG.md and VERSION, creates the v* tag,
-# and pushes back to main. That commit carries [skip ci], so GitHub does
-# not trigger this workflow again for it.
+# and pushes back to main. That commit only touches CHANGELOG.md and
+# VERSION, which paths-ignore below excludes, so it does not trigger this
+# workflow again. It must not carry [skip ci] — see .semantic-release.yaml.
 
 on:
   push:

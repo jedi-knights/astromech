@@ -5,6 +5,10 @@ name: GoReleaser
 # for all supported platforms, packages the archives, creates the GitHub
 # release with all assets attached, and pushes the Homebrew formula to
 # jedi-knights/homebrew-tap.
+#
+# workflow_dispatch re-runs GoReleaser for an existing tag — for a tag whose
+# automatic run was skipped or failed. Run it from the Actions tab or with:
+#   gh workflow run goreleaser.yml -f tag=v1.2.3
 
 on:
   push:
@@ -12,6 +16,11 @@ on:
       # Match only full semver tags (e.g. v1.2.3). Floating major-version tags
       # like v0 or v1 also match 'v*' and would trigger a duplicate release run.
       - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build and publish (e.g. v1.2.3)"
+        required: true
 
 permissions:
   contents: write
@@ -27,6 +36,8 @@ jobs:
           # GoReleaser needs full history to generate a correct changelog.
           fetch-depth: 0
           token: ${{ secrets.GH_TOKEN }}
+          # The pushed tag, or the tag named on a manual run.
+          ref: ${{ inputs.tag || github.ref }}
 
       - uses: actions/setup-go@v6
         with:
@@ -40,4 +51,6 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          # Empty on tag pushes, where GoReleaser reads the tag from git.
+          GORELEASER_CURRENT_TAG: ${{ inputs.tag }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
