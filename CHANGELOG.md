@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 (2026-12-14)
+
+### Bug Fixes
+
+- **cmd:** log what each job prints (#20) (1c60afa)
+
 ## 0.2.3 (2026-12-14)
 
 ### Bug Fixes
