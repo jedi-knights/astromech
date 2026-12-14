@@ -115,3 +115,29 @@ func TestListenAddr(t *testing.T) {
 		})
 	}
 }
+
+func TestParse_RebootSchedule(t *testing.T) {
+	cases := []struct {
+		schedule string
+		wantErr  bool
+	}{
+		{"@reboot", false},
+		{"@REBOOT", false},
+		{" @reboot ", false},
+		{"@reboot 5", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.schedule, func(t *testing.T) {
+			// Arrange
+			in := []byte("service: s\njobs:\n  - {name: a, schedule: '" + tc.schedule + "', command: ['true']}\n")
+
+			// Act
+			_, err := Parse(in)
+
+			// Assert
+			if (err != nil) != tc.wantErr {
+				t.Errorf("Parse(schedule %q) err = %v, wantErr %v", tc.schedule, err, tc.wantErr)
+			}
+		})
+	}
+}

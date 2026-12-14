@@ -21,7 +21,7 @@ overlapping runs are handled. For the `schedule` syntax itself, see
 | Field      | Required | Default    | Notes                                                         |
 | ---------- | -------- | ---------- | ------------------------------------------------------------- |
 | `name`     | yes      | —          | Unique within the file. Appears in logs, metrics, and spans.  |
-| `schedule` | yes      | —          | cron(5) expression or alias. See [Schedules](schedules.md).   |
+| `schedule` | yes      | —          | cron(5) expression or alias, including `@reboot`. See [Schedules](schedules.md). |
 | `command`  | yes      | —          | Argv list, never a shell string. See below.                   |
 | `env`      | no       | `{}`       | Added on top of the daemon's environment. See below.          |
 | `timeout`  | no       | none       | Per-run limit (e.g. `30s`, `5m`). On expiry the run is killed. |
