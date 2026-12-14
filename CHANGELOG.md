@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 (2026-12-14)
+
+### Features
+
+- support @reboot as run once at daemon start (#22) (c68e0af)
+- **config:** load every config file in a directory (#21) (547c42a)
+
 ## 0.2.4 (2026-12-14)
 
 ### Bug Fixes
