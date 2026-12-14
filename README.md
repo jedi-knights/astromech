@@ -117,8 +117,9 @@ go install github.com/jedi-knights/astromech/cmd/astromech@latest
 astromech -version   # confirm the new version
 ```
 
-A running daemon keeps the old binary until you restart it: config
-reloads don't pick up a new version. What changed in each release is in
+A running daemon keeps the old binary until you restart it (config
+reloads don't pick up a new version). For the Homebrew service, that's
+`brew services restart astromech`. What changed in each release is in
 [`CHANGELOG.md`](CHANGELOG.md) and on the
 [releases page](https://github.com/jedi-knights/astromech/releases). To
 be notified of new releases, use **Watch → Custom → Releases** on the
@@ -178,7 +179,26 @@ edit is logged and the running config is kept.
 
 **5. Stop it** with `Ctrl-C`. Running jobs get up to 30s to finish.
 
-To keep it running in the background, with logs in a file:
+### Run it as a service
+
+With Homebrew, `brew services` starts astromech now and at every login,
+and restarts it if it exits. It loads every `*.yaml` file in
+`$(brew --prefix)/etc/astromech`, like `/etc/cron.d`:
+
+```bash
+cp ~/.config/astromech/crontab.yaml "$(brew --prefix)/etc/astromech/"
+brew services start astromech
+tail -f "$(brew --prefix)/var/log/astromech.log"   # its logs
+brew services stop astromech
+```
+
+Edits to files in that directory are picked up without a restart.
+After `brew upgrade astromech`, run `brew services restart astromech`
+to switch to the new version. The service turns trace output off and
+gives jobs Homebrew's `PATH`, so commands like `docker` and `brew`
+resolve.
+
+Without Homebrew, run it in the background with logs in a file:
 
 ```bash
 OTEL_TRACES_EXPORTER=none nohup astromech -config ~/.config/astromech/crontab.yaml \

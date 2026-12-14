@@ -60,3 +60,9 @@ running. See [Reloading](configuration.md#reloading).
 `SIGINT` or `SIGTERM` stops scheduling new runs, then waits up to
 `stop_wait` (default `30s`) for in-flight jobs to finish before
 exiting.
+
+## 6. Keep it running
+
+With Homebrew, `brew services start astromech` runs it now and at every
+login, loading the config files in `$(brew --prefix)/etc/astromech`. See
+[Run it as a service](../README.md#run-it-as-a-service).
