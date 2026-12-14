@@ -71,22 +71,34 @@ plus metrics for every run.
 
 ## Installation
 
+### Homebrew (macOS and Linux)
+
 ```bash
-# Library
-go get github.com/jedi-knights/astromech
-
-# Daemon, Homebrew (macOS and Linux)
 brew install jedi-knights/tap/astromech
-
-# Daemon, Go toolchain
-go install github.com/jedi-knights/astromech/cmd/astromech@latest
-
-# Daemon, from a checkout
-task build   # produces ./bin/astromech
 ```
 
-Prebuilt archives for Linux, macOS, and Windows are attached to each
+### Go toolchain
+
+```bash
+go install github.com/jedi-knights/astromech/cmd/astromech@latest
+```
+
+### Prebuilt binaries
+
+Archives for Linux, macOS, and Windows are attached to each
 [GitHub release](https://github.com/jedi-knights/astromech/releases).
+
+### Library
+
+To embed the scheduler in your own Go service instead of running the
+daemon:
+
+```bash
+go get github.com/jedi-knights/astromech
+```
+
+To build the daemon from a checkout, run `task build` (writes
+`./bin/astromech`).
 
 ## Usage
 
