@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (2026-12-14)
+
+### Features
+
+- **cmd:** reload the config on change or SIGHUP (#24) (b997012)
+
 ## 0.4.0 (2026-12-14)
 
 ### Features
