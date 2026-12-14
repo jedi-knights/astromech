@@ -4,7 +4,7 @@ Every field in the astromech YAML file, its default, and how
 overlapping runs are handled. For the `schedule` syntax itself, see
 [Schedules](schedules.md).
 
-**On this page:** [File fields](#file-fields) · [Job fields](#job-fields) · [Overlap policies](#overlap-policies) · [Environment](#environment) · [Timezones](#timezones)
+**On this page:** [File fields](#file-fields) · [Job fields](#job-fields) · [Overlap policies](#overlap-policies) · [Environment](#environment) · [Timezones](#timezones) · [Config directory](#config-directory)
 
 ## File fields
 
@@ -72,3 +72,24 @@ A job's schedule is evaluated in, in order of precedence:
 1. the job's `timezone`
 2. the file's `timezone`
 3. UTC
+
+## Config directory
+
+Point `-config` at a directory to split jobs across files, the way cron
+reads `/etc/cron.d`. Each team or package can own its own file.
+
+```text
+/etc/astromech/
+├── 00-daemon.yaml   # service, http_addr, stop_wait, plus any jobs
+├── billing.yaml     # jobs only
+└── reports.yml      # jobs only
+```
+
+- Every `*.yaml` and `*.yml` file directly in the directory is loaded, in
+  file-name order. Subdirectories, dotfiles, and other extensions are
+  ignored.
+- The daemon settings `service`, `http_addr`, and `stop_wait` may be set in
+  **one** file only. `service` is required in exactly one.
+- A file's `timezone` is the default for that file's jobs only.
+- Job names must be unique across all files; a duplicate is reported with
+  both file names.
