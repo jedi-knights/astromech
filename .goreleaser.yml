@@ -69,11 +69,13 @@ brews:
     # `brew services start astromech` runs the daemon at login. Spans are
     # off because a local service has no collector, and without one each
     # run would print ~90 lines of trace JSON into the log. The PATH lets
-    # jobs find Homebrew-installed commands such as docker and brew.
+    # jobs find Homebrew commands such as brew, plus /usr/local/bin, where
+    # Docker Desktop installs docker on Apple Silicon (outside the brew
+    # prefix, so std_service_path_env alone misses it).
     service: |
       run [opt_bin/"astromech", "-config", etc/"astromech"]
       keep_alive true
-      environment_variables PATH: std_service_path_env, OTEL_TRACES_EXPORTER: "none"
+      environment_variables PATH: "#{std_service_path_env}:/usr/local/bin", OTEL_TRACES_EXPORTER: "none"
       log_path var/"log/astromech.log"
       error_log_path var/"log/astromech.log"
     test: |
