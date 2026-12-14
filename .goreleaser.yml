@@ -63,9 +63,15 @@ brews:
     install: |
       bin.install "astromech"
     # The config directory works like /etc/cron.d: every *.yaml file in it
-    # is loaded, and edits are picked up without a restart.
-    post_install: |
-      (etc/"astromech").mkpath
+    # is loaded, and edits are picked up without a restart. Users create it
+    # themselves: a post_install mkpath prints a deprecation warning on
+    # every install and was skipped on a fresh tap install, and GoReleaser
+    # can't emit the post_install_steps Homebrew wants instead.
+    caveats: |
+      astromech loads every *.yaml file in #{etc}/astromech. To run it as a
+      service, create that directory, add a config, and start it:
+        mkdir -p #{etc}/astromech
+        brew services start astromech
     # `brew services start astromech` runs the daemon at login. Spans are
     # off because a local service has no collector, and without one each
     # run would print ~90 lines of trace JSON into the log. The PATH lets
