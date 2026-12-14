@@ -1,6 +1,6 @@
 # astromech
 
-A Linux-cron-compatible job scheduler for Go — usable as a library or as a YAML-driven daemon.
+Run cron jobs where there is no cron — in a container, on a platform like Fly.io, or inside your own Go service.
 
 [![CI](https://github.com/jedi-knights/astromech/actions/workflows/ci.yml/badge.svg)](https://github.com/jedi-knights/astromech/actions/workflows/ci.yml)
 [![Release](https://github.com/jedi-knights/astromech/actions/workflows/release.yml/badge.svg)](https://github.com/jedi-knights/astromech/actions/workflows/release.yml)
@@ -20,18 +20,28 @@ A Linux-cron-compatible job scheduler for Go — usable as a library or as a YAM
 
 ## Overview
 
-If you have ever written a line in `/etc/crontab`, you already know
-astromech's schedule syntax: `*/15 * * * *` means the same thing here.
+Most services have work that runs on a schedule: a nightly database
+backup, a cache warm-up every 15 minutes, an hourly report, a weekly
+cleanup. For decades that meant a line in `/etc/crontab`. But a lot of
+software no longer runs on a machine with cron. A container image has
+no cron daemon or systemd. Kubernetes CronJobs start a fresh pod for
+every run. GitHub Actions schedules routinely start minutes late, and a
+cloud scheduler is one more system to configure, pay for, and monitor.
 
-The gap is where that crontab runs. A container image on Fly or
-Kubernetes has no cron daemon, systemd timers aren't part of the
-runtime, and CI-hosted cron drifts by minutes. Rolling your own means
-parsing cron(5) correctly (including the Vixie day-of-month /
-day-of-week quirk), handling timezones, killing jobs that hang,
-deciding what happens when a run overlaps the next one, draining
-cleanly on `SIGTERM`, and wiring metrics and traces.
+The usual workarounds are fiddlier than they look. Installing cron in
+the image means running a supervisor next to it, and classic cron
+starts jobs with a stripped environment and mails their output instead
+of writing it to your logs. Writing a ticker loop in your service means
+parsing cron syntax correctly (including the rule for when both
+day-of-month and day-of-week are set), honouring timezones, killing
+jobs that hang, deciding what happens when a run overlaps the next one,
+draining cleanly on `SIGTERM`, and exporting metrics so you can tell
+the job actually ran.
 
-astromech does all of that from one YAML file:
+astromech is that scheduler, already built. Run it as a single binary
+next to your app, or import `pkg/cron` into your Go service. Jobs use
+the crontab syntax you already know — `*/15 * * * *` means the same
+thing here — described in one YAML file:
 
 ```yaml
 service: nightly-maintenance
