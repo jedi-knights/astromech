@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 (2026-12-14)
+
+### Bug Fixes
+
+- **homebrew:** let service jobs find docker in /usr/local/bin (#30) (36fdd9a)
+
 ## 0.6.0 (2026-12-14)
 
 ### Features
