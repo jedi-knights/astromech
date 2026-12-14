@@ -195,8 +195,8 @@ brew services stop astromech
 Edits to files in that directory are picked up without a restart.
 After `brew upgrade astromech`, run `brew services restart astromech`
 to switch to the new version. The service turns trace output off and
-gives jobs Homebrew's `PATH`, so commands like `docker` and `brew`
-resolve.
+gives jobs Homebrew's `PATH` plus `/usr/local/bin`, so commands like
+`brew` and Docker Desktop's `docker` resolve.
 
 Without Homebrew, run it in the background with logs in a file:
 
