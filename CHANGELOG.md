@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 (2026-12-14)
+
+### Features
+
+- publish binaries and a homebrew formula via goreleaser (#9) (be2f64d)
+
 ## 0.1.0 (2026-12-14)
 
 ### Features
