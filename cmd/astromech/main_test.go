@@ -11,7 +11,7 @@ func TestRun_VersionFlagPrintsVersion(t *testing.T) {
 	var out bytes.Buffer
 
 	// Act
-	err := run([]string{"-version"}, &out)
+	err := runToExit(t, []string{"-version"}, &out)
 
 	// Assert
 	if err != nil {
@@ -27,7 +27,7 @@ func TestRun_MissingConfigIsAnError(t *testing.T) {
 	var out bytes.Buffer
 
 	// Act
-	err := run(nil, &out)
+	err := runToExit(t, nil, &out)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "-config is required") {
