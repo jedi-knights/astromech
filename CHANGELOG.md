@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 (2026-12-14)
+
+### Bug Fixes
+
+- **cmd:** honor OTEL_TRACES_EXPORTER=none to stop printing job spans (#28) (e3d9bab)
+
 ## 0.5.0 (2026-12-14)
 
 ### Features
