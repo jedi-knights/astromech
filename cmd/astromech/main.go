@@ -166,6 +166,7 @@ func registerJobs(sched *cron.Scheduler, cfg *config.Config, log *slog.Logger) e
 		base := cron.Job(executorJob{
 			Name:  j.Name,
 			Shell: executor.Shell{Name: j.Name, Argv: j.Command, Env: j.Env, Timeout: j.Timeout},
+			Log:   log,
 		})
 		wrapped := policyWrap(j.Policy, base, log)
 		spec := j.Schedule
@@ -207,10 +208,29 @@ func policyWrap(policy string, j cron.Job, log *slog.Logger) cron.Job {
 type executorJob struct {
 	Name  string
 	Shell executor.Shell
+	Log   *slog.Logger
 }
 
+// Run executes the job and logs what it printed, as cron mails it: one
+// "job output" record when the run wrote to stdout or stderr, at ERROR
+// level if the run failed so the output sits next to the failure. Each
+// stream is capped by the executor and marked when truncated.
 func (e executorJob) Run(ctx context.Context) error {
-	_, err := e.Shell.Exec(ctx)
+	res, err := e.Shell.Exec(ctx)
+	if e.Log != nil && (res.Stdout != "" || res.Stderr != "") {
+		attrs := []any{"name", e.Name, "exit_code", res.ExitCode}
+		if res.Stdout != "" {
+			attrs = append(attrs, "stdout", res.Stdout)
+		}
+		if res.Stderr != "" {
+			attrs = append(attrs, "stderr", res.Stderr)
+		}
+		level := slog.LevelInfo
+		if err != nil {
+			level = slog.LevelError
+		}
+		e.Log.Log(ctx, level, "job output", attrs...)
+	}
 	return err
 }
 
