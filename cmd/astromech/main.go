@@ -23,6 +23,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
+	"strings"
 	"syscall"
 	"time"
 
@@ -41,8 +43,28 @@ const (
 )
 
 // version is the release version, stamped at build time by GoReleaser
-// via -ldflags "-X main.version=...". Local builds report "dev".
+// via -ldflags "-X main.version=...". Unstamped builds fall back to the
+// module version Go records; see resolveVersion.
 var version = "dev"
+
+// resolveVersion picks the version -version prints. A GoReleaser stamp
+// wins; otherwise a `go install …@vX.Y.Z` build reports the module version
+// Go recorded in the binary ("v0.2.2" → "0.2.2", matching the stamp's
+// format); otherwise "dev".
+func resolveVersion(stamped string, info *debug.BuildInfo, ok bool) string {
+	if stamped != "dev" {
+		return stamped
+	}
+	if !ok || info == nil {
+		return stamped
+	}
+	switch v := info.Main.Version; v {
+	case "", "(devel)":
+		return stamped
+	default:
+		return strings.TrimPrefix(v, "v")
+	}
+}
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout); err != nil {
@@ -67,7 +89,8 @@ func run(args []string, stdout io.Writer) error {
 	}
 
 	if *showVersion {
-		_, err := fmt.Fprintln(stdout, version)
+		info, ok := debug.ReadBuildInfo()
+		_, err := fmt.Fprintln(stdout, resolveVersion(version, info, ok))
 		return err
 	}
 
