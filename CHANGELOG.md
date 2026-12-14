@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (2026-12-14)
+
+### Features
+
+- **cmd:** add astromech convert for classic crontabs (#23) (5305498)
+
 ## 0.3.0 (2026-12-14)
 
 ### Features
