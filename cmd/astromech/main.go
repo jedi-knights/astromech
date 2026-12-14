@@ -124,7 +124,7 @@ func run(args []string, stdout io.Writer) error {
 	signal.Notify(hup, syscall.SIGHUP)
 	defer signal.Stop(hup)
 
-	obs, err := gpotel.New(ctx, gpotel.Config{ServiceName: cfg.Service})
+	obs, err := gpotel.New(ctx, gpotel.Config{ServiceName: cfg.Service, SamplerRatio: traceSamplerRatio()})
 	if err != nil {
 		return fmt.Errorf("init observability: %w", err)
 	}
@@ -198,6 +198,18 @@ func run(args []string, stdout io.Writer) error {
 	}
 	log.Info("astromech stopped")
 	return nil
+}
+
+// traceSamplerRatio honors the standard OTEL_TRACES_EXPORTER=none, which
+// go-platform's exporter selection ignores: without a collector it prints
+// every job's span to stdout. A negative ratio is go-platform's
+// never-sample setting (0 means sample everything, despite its doc
+// comment), so no span is exported. Metrics are unaffected.
+func traceSamplerRatio() float64 {
+	if strings.EqualFold(os.Getenv("OTEL_TRACES_EXPORTER"), "none") {
+		return -1
+	}
+	return 0
 }
 
 // jobSchedule turns a job's schedule string into a cron.Schedule: @reboot
