@@ -15,7 +15,7 @@ go install github.com/jedi-knights/astromech/cmd/astromech@latest
 Prebuilt archives are also on the
 [releases page](https://github.com/jedi-knights/astromech/releases).
 
-From a checkout, `task build` writes `./bin/astromech` instead.
+From a checkout, `make build` writes `./bin/astromech` instead.
 
 ## 2. Write a crontab
 
@@ -46,7 +46,7 @@ astromech -config /etc/astromech.yaml -http-addr :9464
   served on that address. It overrides `http_addr` in the config file;
   with neither set there is no HTTP listener.
 
-From a checkout, `task run:example` runs the daemon against
+From a checkout, `make run-example` runs the daemon against
 [`examples/crontab.yaml`](../examples/crontab.yaml).
 
 ## 4. Stop it
