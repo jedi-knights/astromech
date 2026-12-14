@@ -8,6 +8,11 @@
 //	               http_addr, or disabled if that is unset too)
 //	-version       print the version and exit
 //
+// Subcommands:
+//
+//	convert [-system] [-service NAME] CRONTAB
+//	               print a classic crontab as astromech YAML
+//
 // Shutdown waits up to the config's stop_wait (default 30s) for
 // in-flight jobs to finish. SIGINT and SIGTERM both trigger graceful
 // shutdown; a second signal forces exit via os.Exit.
@@ -77,6 +82,9 @@ func main() {
 // -version output go to stdout. Taking args and stdout as parameters
 // (rather than flag.CommandLine and os.Stdout) keeps it testable.
 func run(args []string, stdout io.Writer) error {
+	if len(args) > 0 && args[0] == "convert" {
+		return runConvert(args[1:], stdout)
+	}
 	fs := flag.NewFlagSet("astromech", flag.ContinueOnError)
 	cfgPath := fs.String("config", "", "crontab YAML file, or a directory of *.yaml/*.yml files (required)")
 	httpAddr := fs.String("http-addr", "", "listen address for /healthz and /metrics (e.g. :9464); overrides http_addr")

@@ -168,6 +168,7 @@ Each page covers one topic and is short enough to read in one sitting.
 | [Library](docs/library.md)                   | Use `pkg/cron` directly from Go                      |
 | [Observability](docs/observability.md)       | Find a metric, span, or health endpoint              |
 | [Comparison](docs/comparison.md)             | Decide between astromech, robfig/cron, systemd, GHA  |
+| [Migrating from cron](docs/migrating-from-cron.md) | Convert an existing crontab with `astromech convert` |
 
 ## Development
 
