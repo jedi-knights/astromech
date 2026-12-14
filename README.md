@@ -186,6 +186,7 @@ and restarts it if it exits. It loads every `*.yaml` file in
 `$(brew --prefix)/etc/astromech`, like `/etc/cron.d`:
 
 ```bash
+mkdir -p "$(brew --prefix)/etc/astromech"
 cp ~/.config/astromech/crontab.yaml "$(brew --prefix)/etc/astromech/"
 brew services start astromech
 tail -f "$(brew --prefix)/var/log/astromech.log"   # its logs
