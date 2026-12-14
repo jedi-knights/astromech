@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 (2026-12-14)
+
+### Bug Fixes
+
+- **cron:** stop Next hanging on DST changes and follow Vixie rules (#18) (368e571)
+
 ## 0.2.1 (2026-12-14)
 
 ### Performance Improvements
