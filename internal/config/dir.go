@@ -14,15 +14,31 @@ import (
 // make startup or a reload unbounded.
 const maxConfigFiles = 1000
 
-// loadDir loads every *.yaml / *.yml file directly in dir, in file-name
-// order, the way cron reads /etc/cron.d. Subdirectories and dotfiles are
-// skipped.
-//
-// Each file may set its own timezone, which becomes the default for that
-// file's jobs. The daemon settings (service, http_addr, stop_wait) may be
-// set in at most one file, since two files disagreeing about them would be
-// ambiguous. Job names must be unique across all files.
-func loadDir(dir string) (*Config, error) {
+// SourceFiles returns the files Load reads for path, in the order it reads
+// them: path itself, or a directory's config files (see loadDir). Reload
+// watching uses it to notice edits to exactly those files.
+func SourceFiles(path string) ([]string, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, fmt.Errorf("config: %w", err)
+	}
+	if !info.IsDir() {
+		return []string{path}, nil
+	}
+	names, err := dirFiles(path)
+	if err != nil {
+		return nil, err
+	}
+	paths := make([]string, len(names))
+	for i, n := range names {
+		paths[i] = filepath.Join(path, n)
+	}
+	return paths, nil
+}
+
+// dirFiles lists the config file names directly in dir, in name order:
+// *.yaml and *.yml, skipping subdirectories and dotfiles.
+func dirFiles(dir string) ([]string, error) {
 	entries, err := os.ReadDir(dir) // Sorted by file name.
 	if err != nil {
 		return nil, fmt.Errorf("config: read %s: %w", dir, err)
@@ -41,6 +57,22 @@ func loadDir(dir string) (*Config, error) {
 	}
 	if len(files) > maxConfigFiles {
 		return nil, fmt.Errorf("config: %s: %d config files, more than the limit of %d", dir, len(files), maxConfigFiles)
+	}
+	return files, nil
+}
+
+// loadDir loads every *.yaml / *.yml file directly in dir, in file-name
+// order, the way cron reads /etc/cron.d. Subdirectories and dotfiles are
+// skipped.
+//
+// Each file may set its own timezone, which becomes the default for that
+// file's jobs. The daemon settings (service, http_addr, stop_wait) may be
+// set in at most one file, since two files disagreeing about them would be
+// ambiguous. Job names must be unique across all files.
+func loadDir(dir string) (*Config, error) {
+	files, err := dirFiles(dir)
+	if err != nil {
+		return nil, err
 	}
 
 	merged := &Config{}
