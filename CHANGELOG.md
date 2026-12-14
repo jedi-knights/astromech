@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (2026-12-14)
+
+### Performance Improvements
+
+- **cron:** sort entries without allocating on each wake (#17) (e0351f6)
+
 ## 0.2.0 (2026-12-14)
 
 ### Features
