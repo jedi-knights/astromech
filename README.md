@@ -97,7 +97,7 @@ daemon:
 go get github.com/jedi-knights/astromech
 ```
 
-To build the daemon from a checkout, run `task build` (writes
+To build the daemon from a checkout, run `make build` (writes
 `./bin/astromech`).
 
 ## Usage
@@ -172,11 +172,12 @@ Each page covers one topic and is short enough to read in one sitting.
 ## Development
 
 ```bash
-task          # lint + test
-task test     # go test -race ./...
-task test:cover
-task lint     # golangci-lint
-task run:example   # run the daemon against examples/crontab.yaml
+make              # lint + test
+make test         # go test -race ./...
+make test-cover   # tests with a coverage summary
+make lint         # golangci-lint
+make run-example  # run the daemon against examples/crontab.yaml
+make help         # list all targets
 ```
 
 ## Contributing
