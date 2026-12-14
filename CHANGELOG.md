@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3 (2026-12-14)
+
+### Bug Fixes
+
+- **homebrew:** shorten the formula description to pass brew style (#32) (08b473c)
+
 ## 0.6.2 (2026-12-14)
 
 ### Bug Fixes
