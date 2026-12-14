@@ -36,6 +36,21 @@ jobs:
         with:
           version: v2.11.4
 
+      # .goreleaser.yml only runs on a release tag; dry-run it on every PR
+      # (all builds, archives, and the Homebrew formula, nothing published)
+      # so a broken config surfaces before a release, not after. A snapshot
+      # rather than `goreleaser check`, which fails on the deprecated
+      # `brews` key that neospec and this repo still use.
+      - name: goreleaser snapshot
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --snapshot --clean --skip=publish
+        env:
+          # Only read when publishing to the tap; skipped in a snapshot.
+          HOMEBREW_TAP_GITHUB_TOKEN: unused-in-snapshot
+
   test:
     name: Test
     runs-on: ubuntu-latest

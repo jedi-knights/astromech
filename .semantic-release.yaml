@@ -5,6 +5,9 @@
 #   2. Write CHANGELOG.md and VERSION
 #   3. Push git tag (e.g. v0.2.0)
 #   4. Commit updated files back to main with [skip ci]
+#
+# The v* tag then triggers GoReleaser for binaries, the GitHub Release,
+# and the Homebrew formula.
 
 release_mode: repo
 tag_format: "v{{.Version}}"
@@ -25,8 +28,11 @@ git:
     - VERSION
   message: "chore(release): {{.Version}} [skip ci]\n\n{{.Notes}}"
 
+# GoReleaser owns the GitHub Release creation and asset uploads
+# (.github/workflows/goreleaser.yml, triggered by the tag pushed here).
+# semantic-release only creates the tag; it does not open a release.
 github:
-  create_release: true
+  create_release: false
   owner: jedi-knights
   repo: astromech
 
