@@ -58,7 +58,7 @@ plus metrics for every run.
 
 ## Features
 
-- cron(5) schedules, including named months/days and `@hourly`-style aliases
+- cron(5) schedules, including named months/days, `@hourly`-style aliases, and `@reboot`
 - Vixie DoM/DoW semantics — `30 4 1,15 * 5` fires on the 1st, the 15th, *and* Fridays
 - Per-job timeout, timezone, environment, and overlap policy
 - `command` is an argv list — no shell is ever invoked for you

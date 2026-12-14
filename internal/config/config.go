@@ -103,8 +103,10 @@ func (c *Config) Validate() error {
 		if j.Schedule == "" {
 			return fmt.Errorf("config: job %q: schedule is required", j.Name)
 		}
-		if _, err := cron.Parse(j.Schedule); err != nil {
-			return fmt.Errorf("config: job %q: schedule: %w", j.Name, err)
+		if !IsReboot(j.Schedule) {
+			if _, err := cron.Parse(j.Schedule); err != nil {
+				return fmt.Errorf("config: job %q: schedule: %w", j.Name, err)
+			}
 		}
 		if len(j.Command) == 0 {
 			return fmt.Errorf("config: job %q: command is required", j.Name)
@@ -130,6 +132,12 @@ func (c *Config) ListenAddr(override string) string {
 		return override
 	}
 	return c.HTTPAddr
+}
+
+// IsReboot reports whether a job's schedule is cron's @reboot: run once
+// when the daemon starts. Case-insensitive, surrounding spaces ignored.
+func IsReboot(schedule string) bool {
+	return strings.EqualFold(strings.TrimSpace(schedule), "@reboot")
 }
 
 // LocationFor returns the time.Location for a job, falling back to

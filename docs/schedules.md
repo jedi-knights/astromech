@@ -45,10 +45,12 @@ Sunday, matching Vixie cron.
 | `@weekly`               | `0 0 * * 0` |
 | `@daily` / `@midnight`  | `0 0 * * *` |
 | `@hourly`               | `0 * * * *` |
+| `@reboot`               | once, when astromech starts |
 
-`@reboot` is rejected — it's a startup hook, not a time-based
-schedule. Use a systemd `After=` unit or a one-shot step in your
-deploy pipeline instead.
+`@reboot` runs the job once each time the daemon starts. In a container
+that means each container start. A config reload does not run it again,
+and its overlap policy still applies. Library users get the same
+behavior from `cron.AtStartup()`.
 
 ## The DoM/DoW quirk
 
@@ -91,7 +93,7 @@ The schedule syntax is cron(5)-compatible; the file around it is not
 `/etc/crontab`:
 
 - `command` is an argv list — no shell. See [Configuration](configuration.md#command-is-argv-not-a-shell-string).
-- No `@reboot`.
+- `@reboot` means "when astromech starts", not when the machine boots.
 - `PATH=` / `MAILTO=` lines become per-job `env`.
 - Overlapping runs follow an explicit [policy](configuration.md#overlap-policies).
   Vixie cron just runs them concurrently.

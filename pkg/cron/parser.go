@@ -101,9 +101,8 @@ func Parse(spec string) (*SpecSchedule, error) {
 }
 
 // parseKeyword maps @-prefixed aliases to their canonical five-field
-// expansion. @reboot is deliberately not supported — it is a daemon
-// startup hook, not a time-based schedule, and belongs outside a
-// scheduling library.
+// expansion. @reboot has no five-field form — it is a startup trigger, not
+// a time — so it is rejected here and offered as [AtStartup] instead.
 func parseKeyword(spec string) (*SpecSchedule, error) {
 	switch strings.ToLower(spec) {
 	case "@yearly", "@annually":
@@ -117,7 +116,7 @@ func parseKeyword(spec string) (*SpecSchedule, error) {
 	case "@hourly":
 		return Parse("0 * * * *")
 	case "@reboot":
-		return nil, errors.New("cron: @reboot is not supported — it is daemon-specific")
+		return nil, errors.New("cron: @reboot is not a time-based schedule; use cron.AtStartup")
 	default:
 		return nil, fmt.Errorf("cron: unknown keyword %q", spec)
 	}

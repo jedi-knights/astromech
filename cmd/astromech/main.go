@@ -169,12 +169,10 @@ func registerJobs(sched *cron.Scheduler, cfg *config.Config, log *slog.Logger) e
 			Log:   log,
 		})
 		wrapped := policyWrap(j.Policy, base, log)
-		spec := j.Schedule
-		sch, err := cron.Parse(spec)
+		sch, err := jobSchedule(cfg, j)
 		if err != nil {
 			return fmt.Errorf("job %q: %w", j.Name, err)
 		}
-		sch.Location = cfg.LocationFor(j)
 		if _, err := sched.AddSchedule(j.Name, sch, wrapped); err != nil {
 			return fmt.Errorf("job %q: %w", j.Name, err)
 		}
@@ -184,6 +182,21 @@ func registerJobs(sched *cron.Scheduler, cfg *config.Config, log *slog.Logger) e
 		return errors.New("no enabled jobs")
 	}
 	return nil
+}
+
+// jobSchedule turns a job's schedule string into a cron.Schedule: @reboot
+// runs once at daemon start; anything else is a cron spec evaluated in the
+// job's timezone.
+func jobSchedule(cfg *config.Config, j config.JobConfig) (cron.Schedule, error) {
+	if config.IsReboot(j.Schedule) {
+		return cron.AtStartup(), nil
+	}
+	spec, err := cron.Parse(j.Schedule)
+	if err != nil {
+		return nil, err
+	}
+	spec.Location = cfg.LocationFor(j)
+	return spec, nil
 }
 
 // policyWrap maps the YAML `policy` field to the matching cron

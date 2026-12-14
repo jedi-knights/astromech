@@ -168,6 +168,42 @@ func TestScheduler_UnfireableEntryDoesNotBlockOthers(t *testing.T) {
 	}
 }
 
+// AtStartup fires once, as soon as the scheduler starts, and never again —
+// cron's @reboot.
+func TestScheduler_AtStartupRunsOnceAtStart(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	clk := newFakeClock(start)
+	s := New(WithClock(clk))
+
+	var ran atomic.Int32
+	if _, err := s.AddSchedule("boot", AtStartup(), JobFunc(func(context.Context) error {
+		ran.Add(1)
+		return nil
+	})); err != nil {
+		t.Fatalf("AddSchedule err = %v", err)
+	}
+
+	s.Start()
+	clk.waitForTimer(t)
+	clk.advance(start) // a zero-delay timer fires without time passing
+	deadline := time.Now().Add(2 * time.Second)
+	for ran.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	clk.advance(start.Add(24 * time.Hour)) // a day later: must not fire again
+	time.Sleep(50 * time.Millisecond)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if err := s.Stop(ctx); err != nil {
+		t.Fatalf("Stop err = %v", err)
+	}
+	if got := ran.Load(); got != 1 {
+		t.Errorf("startup job ran %d times, want exactly 1", got)
+	}
+}
+
 func TestScheduler_AddRemove(t *testing.T) {
 	t.Parallel()
 	clk := newFakeClock(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
