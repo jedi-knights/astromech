@@ -25,6 +25,7 @@ import (
 	"os/signal"
 	"runtime/debug"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -109,6 +110,12 @@ func run(args []string, stdout io.Writer) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	// SIGHUP reloads the config. Registered before the listener starts, so
+	// once /healthz answers, a SIGHUP is always caught.
+	hup := make(chan os.Signal, 1)
+	signal.Notify(hup, syscall.SIGHUP)
+	defer signal.Stop(hup)
+
 	obs, err := gpotel.New(ctx, gpotel.Config{ServiceName: cfg.Service})
 	if err != nil {
 		return fmt.Errorf("init observability: %w", err)
@@ -130,7 +137,8 @@ func run(args []string, stdout io.Writer) error {
 		cron.WithChain(cron.NewChain(cron.Recover(log))),
 	)
 
-	if err := registerJobs(sched, cfg, log); err != nil {
+	jobs := newJobSet(sched, log)
+	if _, err := jobs.apply(cfg, true); err != nil {
 		return fmt.Errorf("register jobs: %w", err)
 	}
 
@@ -141,9 +149,37 @@ func run(args []string, stdout io.Writer) error {
 		go serveOps(ctx, addr, obs.PromHandler, log)
 	}
 
-	<-ctx.Done()
+	// current is the config in effect; reloads swap it, shutdown reads it.
+	var current atomic.Pointer[config.Config]
+	current.Store(cfg)
+	reload := func(reason string) {
+		next, err := config.Load(*cfgPath)
+		if err == nil {
+			var sum reloadSummary
+			sum, err = jobs.apply(next, false)
+			if err == nil {
+				prev := current.Swap(next)
+				for _, setting := range restartOnlyChanges(prev, next, *httpAddr) {
+					log.Warn("astromech: config change needs a restart to take effect", "setting", setting)
+				}
+				log.Info("astromech: config reloaded", "reason", reason,
+					"added", sum.added, "removed", sum.removed, "changed", sum.changed,
+					"unchanged", sum.unchanged, "reboot_next_start", sum.bootLater)
+				return
+			}
+		}
+		log.Error("astromech: config reload failed; keeping the current config", "reason", reason, "err", err)
+	}
+	watcherDone := make(chan struct{})
+	go func() {
+		defer close(watcherDone)
+		watchConfig(ctx, *cfgPath, hup, reload, log)
+	}()
 
-	stopWait := cfg.StopWait
+	<-ctx.Done()
+	<-watcherDone // A reload in progress finishes before the scheduler stops.
+
+	stopWait := current.Load().StopWait
 	if stopWait == 0 {
 		stopWait = defaultStopWait
 	}
@@ -153,34 +189,6 @@ func run(args []string, stdout io.Writer) error {
 		log.Warn("scheduler shutdown did not drain cleanly", "err", err)
 	}
 	log.Info("astromech stopped")
-	return nil
-}
-
-func registerJobs(sched *cron.Scheduler, cfg *config.Config, log *slog.Logger) error {
-	registered := 0
-	for _, j := range cfg.Jobs {
-		if !j.IsEnabled() {
-			log.Info("astromech: skipping disabled job", "name", j.Name)
-			continue
-		}
-		base := cron.Job(executorJob{
-			Name:  j.Name,
-			Shell: executor.Shell{Name: j.Name, Argv: j.Command, Env: j.Env, Timeout: j.Timeout},
-			Log:   log,
-		})
-		wrapped := policyWrap(j.Policy, base, log)
-		sch, err := jobSchedule(cfg, j)
-		if err != nil {
-			return fmt.Errorf("job %q: %w", j.Name, err)
-		}
-		if _, err := sched.AddSchedule(j.Name, sch, wrapped); err != nil {
-			return fmt.Errorf("job %q: %w", j.Name, err)
-		}
-		registered++
-	}
-	if registered == 0 {
-		return errors.New("no enabled jobs")
-	}
 	return nil
 }
 

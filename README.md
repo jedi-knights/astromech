@@ -62,6 +62,7 @@ plus metrics for every run.
 - Vixie DoM/DoW semantics — `30 4 1,15 * 5` fires on the 1st, the 15th, *and* Fridays
 - Per-job timeout, timezone, environment, and overlap policy
 - `command` is an argv list — no shell is ever invoked for you
+- Reloads the config when it changes or on `SIGHUP`, without interrupting running jobs
 - OpenTelemetry traces and metrics, plus `/healthz` and Prometheus `/metrics`
 - Library package `pkg/cron` with a one-method `Schedule` seam
 

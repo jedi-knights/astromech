@@ -49,7 +49,13 @@ astromech -config /etc/astromech.yaml -http-addr :9464
 From a checkout, `make run-example` runs the daemon against
 [`examples/crontab.yaml`](../examples/crontab.yaml).
 
-## 4. Stop it
+## 4. Change it
+
+Edit the config while astromech runs. It reloads within a minute, or
+immediately on `SIGHUP`. A broken edit is rejected and the old config keeps
+running. See [Reloading](configuration.md#reloading).
+
+## 5. Stop it
 
 `SIGINT` or `SIGTERM` stops scheduling new runs, then waits up to
 `stop_wait` (default `30s`) for in-flight jobs to finish before

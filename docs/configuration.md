@@ -4,7 +4,7 @@ Every field in the astromech YAML file, its default, and how
 overlapping runs are handled. For the `schedule` syntax itself, see
 [Schedules](schedules.md).
 
-**On this page:** [File fields](#file-fields) · [Job fields](#job-fields) · [Overlap policies](#overlap-policies) · [Environment](#environment) · [Timezones](#timezones) · [Config directory](#config-directory)
+**On this page:** [File fields](#file-fields) · [Job fields](#job-fields) · [Overlap policies](#overlap-policies) · [Environment](#environment) · [Timezones](#timezones) · [Config directory](#config-directory) · [Reloading](#reloading)
 
 ## File fields
 
@@ -93,3 +93,28 @@ reads `/etc/cron.d`. Each team or package can own its own file.
 - A file's `timezone` is the default for that file's jobs only.
 - Job names must be unique across all files; a duplicate is reported with
   both file names.
+
+## Reloading
+
+Like cron re-reading crontabs, astromech picks up config edits without a
+restart:
+
+- **Automatically**, within a minute of a change to the config file, or to
+  any config file in a config directory, including one added or removed.
+  Changes are detected by content, not by modification time.
+- **Immediately** on `SIGHUP`: `kill -HUP <pid>`, or
+  `docker kill -s HUP <container>`.
+
+What a reload does:
+
+| Situation | Behavior |
+|---|---|
+| New, changed, or removed jobs | Applied. Unchanged jobs are left alone, so their overlap policy keeps its state. |
+| A run in progress for a removed or changed job | Finishes; reloads never interrupt a run. |
+| `@reboot` jobs | Never re-run. One added by a reload first runs at the next start. |
+| An invalid config | Rejected and logged (`config reload failed; keeping the current config`); the running config stays. Fix the file and it reloads. |
+| `service`, or the listen address | Can't change while running; logged as `config change needs a restart to take effect`. |
+| `stop_wait` | Takes effect for the next shutdown. |
+
+Each successful reload logs one `config reloaded` record listing the jobs
+`added`, `removed`, and `changed`, plus the `unchanged` count.
