@@ -221,8 +221,14 @@ func startRun(t *testing.T, args []string, out io.Writer) <-chan error {
 	done := make(chan error, 1)
 	exited := make(chan struct{})
 	go func() {
-		done <- run(args, out)
+		err := run(args, out)
+		// Close exited before publishing the result: once a test has read
+		// done, cleanup must see that run returned. In the other order,
+		// cleanup could SIGINT a run that had already returned — and a run
+		// that never installed a signal handler (convert, -version, a flag
+		// error) leaves SIGINT to kill the whole test binary.
 		close(exited)
+		done <- err
 	}()
 	t.Cleanup(func() {
 		select {
