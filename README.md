@@ -2,6 +2,8 @@
 
 A Linux-cron-compatible job scheduler for Go — usable as a library or as a YAML-driven daemon.
 
+[![CI](https://github.com/jedi-knights/astromech/actions/workflows/ci.yml/badge.svg)](https://github.com/jedi-knights/astromech/actions/workflows/ci.yml)
+[![Release](https://github.com/jedi-knights/astromech/actions/workflows/release.yml/badge.svg)](https://github.com/jedi-knights/astromech/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > The astromech droid of your deployment — runs the maintenance
