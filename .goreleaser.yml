@@ -58,7 +58,7 @@ brews:
       name: goreleaser-bot
       email: goreleaser-bot@users.noreply.github.com
     homepage: "https://github.com/jedi-knights/astromech"
-    description: "Linux-cron-compatible job scheduler for Go, usable as a library or a YAML-driven daemon."
+    description: "Cron-compatible job scheduler daemon and Go library, configured in YAML"
     license: "MIT"
     install: |
       bin.install "astromech"
