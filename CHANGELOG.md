@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 (2026-12-14)
+
+### Features
+
+- **homebrew:** run astromech with brew services (#29) (ab262a4)
+
 ## 0.5.1 (2026-12-14)
 
 ### Bug Fixes
