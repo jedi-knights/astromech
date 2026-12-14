@@ -4,7 +4,7 @@
 #   1. Analyze conventional commits → determine next semantic version
 #   2. Write CHANGELOG.md and VERSION
 #   3. Push git tag (e.g. v0.2.0)
-#   4. Commit updated files back to main with [skip ci]
+#   4. Commit updated files back to main
 #
 # The v* tag then triggers GoReleaser for binaries, the GitHub Release,
 # and the Homebrew formula.
@@ -20,13 +20,17 @@ prepare:
   changelog_file: CHANGELOG.md
   version_file: VERSION
 
-# Commit the prepared files back to main. [skip ci] (plus paths-ignore in
-# release.yml) keeps this commit from triggering another release run.
+# Commit the prepared files back to main. paths-ignore in release.yml keeps
+# this commit (CHANGELOG.md + VERSION only) from triggering another release.
+# Do NOT add [skip ci] to the message: the v* tag points at this commit, and
+# GitHub skips every push-triggered workflow — including GoReleaser on the
+# tag push — when the head commit says [skip ci]. That is what left v0.2.0
+# without binaries.
 git:
   assets:
     - CHANGELOG.md
     - VERSION
-  message: "chore(release): {{.Version}} [skip ci]\n\n{{.Notes}}"
+  message: "chore(release): {{.Version}}\n\n{{.Notes}}"
 
 # GoReleaser owns the GitHub Release creation and asset uploads
 # (.github/workflows/goreleaser.yml, triggered by the tag pushed here).
