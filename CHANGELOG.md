@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 (2026-12-14)
+
+### Bug Fixes
+
+- **cmd:** report the module version for go install builds (#19) (244f13f)
+
 ## 0.2.2 (2026-12-14)
 
 ### Bug Fixes
