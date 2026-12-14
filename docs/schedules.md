@@ -3,7 +3,7 @@
 How to write the `schedule` field. A line that works in
 `/etc/crontab` works here.
 
-**On this page:** [Fields](#fields) · [Expression forms](#expression-forms) · [Aliases](#aliases) · [The DoM/DoW quirk](#the-domdow-quirk) · [Differences from cron](#differences-from-cron)
+**On this page:** [Fields](#fields) · [Expression forms](#expression-forms) · [Aliases](#aliases) · [The DoM/DoW quirk](#the-domdow-quirk) · [Daylight saving time](#daylight-saving-time) · [Differences from cron](#differences-from-cron)
 
 ## Fields
 
@@ -63,6 +63,27 @@ This fires at 04:30 on the 1st, on the 15th, **and** every Friday —
 not only on Fridays that fall on the 1st or 15th. If either field is
 `*`, the other one alone decides. This is Vixie cron's behavior, kept
 on purpose.
+
+## Daylight saving time
+
+Schedules are evaluated in the job's `timezone`. When that zone changes
+its clocks, astromech follows Vixie cron. Which rule applies depends on
+the schedule:
+
+- **Interval jobs** have a minute or hour field that starts with `*`,
+  such as `*/15 * * * *` or `0 * * * *`. They follow real elapsed time.
+- **Fixed-time jobs** are everything else, such as `30 2 * * *` or
+  `@daily`. They run once per scheduled wall-clock time.
+
+| Clock change | Interval job | Fixed-time job |
+|---|---|---|
+| Spring forward: 02:00 jumps to 03:00 | Times in the skipped hour don't happen; `*/15` goes 01:45 → 03:00 | A time in the skipped hour runs **once, at 03:00**; several such times still run once |
+| Fall back: 01:00–02:00 happens twice | Runs in both passes; hourly runs at 01:00 EDT and 01:00 EST | Runs **once**, the first time 01:30 occurs |
+
+The examples use `America/New_York`. The same rules apply to any zone and
+any size of shift, for example the 30-minute change in
+`Australia/Lord_Howe`. Zones without DST, such as `UTC` or `Asia/Kolkata`,
+are unaffected.
 
 ## Differences from cron
 

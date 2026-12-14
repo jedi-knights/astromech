@@ -96,6 +96,7 @@ func Parse(spec string) (*SpecSchedule, error) {
 		Month:    month,
 		Dow:      dow,
 		Location: time.UTC,
+		interval: strings.HasPrefix(fields[0], "*") || strings.HasPrefix(fields[1], "*"),
 	}, nil
 }
 
