@@ -84,9 +84,10 @@ jobs:
 
       - name: Check coverage threshold
         run: |
-          # Ratchet: 65% reflects current level (cmd/astromech is untested).
-          # Raise as coverage improves; do not lower.
-          THRESHOLD=65
+          # Ratchet: 78% sits just under the current 80.4% (#15 covered
+          # cmd/astromech), leaving room for small refactors. Raise as
+          # coverage improves; do not lower.
+          THRESHOLD=78
           COVERAGE=$(go tool cover -func=coverage.out | grep ^total | awk '{print $3}' | tr -d '%')
           echo "Coverage: ${COVERAGE}%"
           if awk "BEGIN { exit !(${COVERAGE} < ${THRESHOLD}) }"; then
