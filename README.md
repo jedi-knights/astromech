@@ -9,19 +9,13 @@ A Linux-cron-compatible job scheduler for Go — usable as a library or as a YAM
 > The astromech droid of your deployment — runs the maintenance
 > while you fly the ship.
 
-## Table of contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Examples](#examples)
-- [Configuration](#configuration)
-- [Documentation](#documentation)
-- [Development](#development)
-- [Contributing](#contributing)
-- [License](#license)
+<p align="center">
+  <a href="#installation">Installation</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#examples">Examples</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="#documentation">Documentation</a>
+</p>
 
 ## Overview
 
