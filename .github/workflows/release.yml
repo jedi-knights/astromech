@@ -47,6 +47,38 @@ jobs:
           git config --global user.name "semantic-release-bot"
           git config --global user.email "semantic-release-bot@users.noreply.github.com"
 
-      - uses: jedi-knights/go-semantic-release@v0
+      # Back-to-back merges race: this run releases from its own commit, so
+      # if another PR lands while it runs, its release push is rejected as
+      # non-fast-forward. The run for the newer commit releases both, so a
+      # run that has been superseded stands down instead of failing.
+      - name: Check whether a newer commit superseded this run
+        id: before
+        run: |
+          git fetch --quiet origin main
+          superseded=$(.github/scripts/release-superseded.sh "$GITHUB_SHA")
+          echo "superseded=$superseded" >> "$GITHUB_OUTPUT"
+          if [ "$superseded" = true ]; then
+            echo "::notice::main has moved past ${GITHUB_SHA::7}; the release run for the newer commit will include it."
+          fi
+
+      - name: Semantic release
+        id: release
+        if: steps.before.outputs.superseded != 'true'
+        continue-on-error: true
+        uses: jedi-knights/go-semantic-release@v0
         with:
           github_token: ${{ secrets.GH_TOKEN }}
+
+      # continue-on-error above keeps a superseded run green. Any other
+      # failure, including one after this run pushed its own release commit,
+      # still fails the job.
+      - name: Fail unless the release was superseded mid-run
+        if: steps.release.outcome == 'failure'
+        run: |
+          git fetch --quiet origin main
+          if [ "$(.github/scripts/release-superseded.sh "$GITHUB_SHA")" = true ]; then
+            echo "::notice::A newer commit landed during this release; its run will release ${GITHUB_SHA::7} too."
+            exit 0
+          fi
+          echo "::error::Semantic release failed and no newer commit explains it; see the step above."
+          exit 1
