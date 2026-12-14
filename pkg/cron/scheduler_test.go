@@ -128,6 +128,46 @@ func TestScheduler_FiresEntry(t *testing.T) {
 	}
 }
 
+// An entry whose schedule can never fire (Next is zero) must not hold up
+// the rest: the scheduler sleeps until the first entry's Next, so if the
+// unfireable one sorted first it would park every other job indefinitely.
+func TestScheduler_UnfireableEntryDoesNotBlockOthers(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	clk := newFakeClock(start)
+	s := New(WithClock(clk))
+
+	noop := JobFunc(func(context.Context) error { return nil })
+	if _, err := s.Add("never", "0 0 31 2 *", noop); err != nil { // Feb 31: never fires.
+		t.Fatalf("Add never err = %v", err)
+	}
+	done := make(chan struct{}, 1)
+	if _, err := s.Add("tick", "* * * * *", JobFunc(func(context.Context) error {
+		select {
+		case done <- struct{}{}:
+		default:
+		}
+		return nil
+	})); err != nil {
+		t.Fatalf("Add tick err = %v", err)
+	}
+
+	s.Start()
+	clk.waitForTimer(t)
+	clk.advance(start.Add(1 * time.Minute))
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("tick did not fire; the unfireable entry blocked the scheduler")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if err := s.Stop(ctx); err != nil {
+		t.Fatalf("Stop err = %v", err)
+	}
+}
+
 func TestScheduler_AddRemove(t *testing.T) {
 	t.Parallel()
 	clk := newFakeClock(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))

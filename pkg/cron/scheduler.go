@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"sort"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -324,15 +324,20 @@ func (s *Scheduler) runEntry(e Entry) {
 	}
 }
 
+// sortByNext orders entries by Next, earliest first, with unfireable
+// (zero Next) entries last. slices.SortFunc rather than sort.Slice: no
+// reflection-based swapper, so no per-wake allocation.
 func (s *Scheduler) sortByNext() {
-	sort.Slice(s.entries, func(i, j int) bool {
-		if s.entries[i].Next.IsZero() {
-			return false
+	slices.SortFunc(s.entries, func(a, b *Entry) int {
+		switch az, bz := a.Next.IsZero(), b.Next.IsZero(); {
+		case az && bz:
+			return 0
+		case az:
+			return 1
+		case bz:
+			return -1
 		}
-		if s.entries[j].Next.IsZero() {
-			return true
-		}
-		return s.entries[i].Next.Before(s.entries[j].Next)
+		return a.Next.Compare(b.Next)
 	})
 }
 
